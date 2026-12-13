@@ -4,13 +4,22 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:chatbot": "next dev chatbot-app -p 3001",
     "build": "prisma generate && next build",
+    "build:chatbot": "next build chatbot-app",
     "start": "next start",
+    "start:chatbot": "next start chatbot-app -p 3001",
     "lint": "next lint",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "db:seed": "node prisma/seed.js"
+    "db:seed": "node prisma/seed.js",
+    "db:seed:50k": "node prisma/seed-50k-products.js",
+    "db:seed:categories": "node prisma/seed-20k-each-category.js",
+    "db:seed:curated": "node prisma/seed-curated-catalog.js",
+    "db:seed:tgdd": "node prisma/seed-tgdd-offers.js",
+    "db:import:tgdd": "node prisma/import-tgdd-offers.js",
+    "db:import:retail": "node prisma/import-tgdd-offers.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

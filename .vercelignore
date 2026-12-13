@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.git
+.next
+chatbot-app/.next
+node_modules
+*.docx
+prisma/*.js
+prisma/*.json
