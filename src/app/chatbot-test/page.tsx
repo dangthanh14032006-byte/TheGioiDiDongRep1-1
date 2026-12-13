@@ -8,9 +8,12 @@ type Role = 'user' | 'model';
 type ChatEntry = { role: Role; content: string; intent?: string; actions?: { label: string; href: string }[]; status?: number; elapsed?: number };
 
 const CASES = [
+  { name: 'Theo ngân sách', prompt: 'Tôi muốn mua sản phẩm giá không quá 500.000đ', note: 'Nói rõ khi không có hàng trong mức giá.' },
   { name: 'Tìm sản phẩm', prompt: 'iPhone 16 Pro Max giá bao nhiêu?', note: 'Tìm đúng mẫu và giá từ database.' },
   { name: 'So sánh', prompt: 'So sánh iPhone 16 Pro Max với Samsung Galaxy S24 Ultra', note: 'Hiển thị cả hai hãng và cấu hình.' },
+  { name: 'Giá nhà bán lẻ', prompt: 'Giá iPhone 17 Pro Max 256GB tại TGDD ở Hồ Chí Minh bao nhiêu?', note: 'Chỉ dẫn giá công khai đã lưu kèm nguồn và thời điểm.' },
   { name: 'Tồn kho', prompt: 'iPhone 16 Pro Max còn hàng ở Hà Nội không?', note: 'Đếm IMEI theo mẫu máy và kho khu vực.' },
+  { name: 'Chi nhánh', prompt: 'Có cửa hàng nào ở Hà Nội?', note: 'Địa chỉ, giờ mở cửa và số điện thoại đang lưu.' },
   { name: 'Đánh giá', prompt: 'Đánh giá iPhone 16 Pro Max', note: 'Chỉ dùng nhận xét đang lưu.' },
   { name: 'Khuyến mãi', prompt: 'Có khuyến mãi ở Đà Nẵng không?', note: 'Lấy ưu đãi theo khu vực.' },
   { name: 'Trả góp', prompt: 'Trả góp iPhone 16 Pro Max 12 tháng', note: 'Ước tính tiền gốc; chưa gồm lãi và phí.' },
@@ -41,7 +44,7 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
     setInput('');
     setPending(true);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), 25000);
     const started = performance.now();
     try {
       const response = await fetch('/api/chat', {
@@ -66,7 +69,7 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
     } catch (error) {
       setHistory((items) => [...items, {
         role: 'model',
-        content: error instanceof Error && error.name === 'AbortError' ? 'Yêu cầu quá thời gian chờ 15 giây.' : 'Không kết nối được API chatbot.',
+        content: error instanceof Error && error.name === 'AbortError' ? 'Yêu cầu quá thời gian chờ 25 giây.' : 'Không kết nối được API chatbot.',
         status: 0,
         elapsed: Math.round(performance.now() - started),
       }]);
@@ -91,13 +94,13 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
           <aside className="rounded-xl bg-white border border-slate-200 p-4 h-fit">
             <h2 className="font-bold mb-3">Ngữ cảnh kiểm thử</h2>
             <label className="block text-sm font-medium mb-2" htmlFor="test-region">Khu vực</label>
-            <select id="test-region" value={region} onChange={(e) => setRegion(e.target.value as typeof region)} className="w-full rounded-lg border border-slate-300 px-3 py-2 mb-4">
+            <select id="test-region" value={region} onChange={(e) => { const next = e.target.value as typeof region; setRegion(next); setCity(next === 'MIEN_BAC' ? 'Hà Nội' : next === 'MIEN_TRUNG' ? 'Đà Nẵng' : 'Hồ Chí Minh'); }} className="w-full rounded-lg border border-slate-300 px-3 py-2 mb-4">
               <option value="MIEN_BAC">Miền Bắc</option>
               <option value="MIEN_TRUNG">Miền Trung</option>
               <option value="MIEN_NAM">Miền Nam</option>
             </select>
             <label className="block text-sm font-medium mb-2" htmlFor="test-city">Tỉnh/thành hỏi giá</label>
-            <select id="test-city" value={city} onChange={(e) => setCity(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 mb-4">
+            <select id="test-city" value={city} onChange={(e) => { const next = ALL_PROVINCES.find((province) => province.name === e.target.value); setCity(e.target.value); if (next) setRegion(next.region === 'Bắc' ? 'MIEN_BAC' : next.region === 'Trung' ? 'MIEN_TRUNG' : 'MIEN_NAM'); }} className="w-full rounded-lg border border-slate-300 px-3 py-2 mb-4">
               {ALL_PROVINCES.map((province) => <option key={province.id} value={province.name}>{province.name}</option>)}
             </select>
             <label className="block text-sm font-medium mb-2" htmlFor="test-slug">Slug sản phẩm đang xem (tùy chọn)</label>
