@@ -1,0 +1,72 @@
+[
+  {
+    "source": "CELLPHONES",
+    "productName": "iPad A16 WiFi 128GB",
+    "categorySlug": "tablet",
+    "brandName": "Apple",
+    "variantName": "WiFi 128GB, máy mới",
+    "price": 11790000,
+    "originalPrice": 12790000,
+    "region": "TOAN_QUOC",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://cellphones.com.vn/ipad-a16-11-inch.html?product_id=101719"
+  },
+  {
+    "source": "CELLPHONES",
+    "productName": "iPhone 17 Pro Max 256GB",
+    "categorySlug": "dien-thoai",
+    "brandName": "Apple",
+    "variantName": "256GB, máy mới",
+    "price": 33990000,
+    "originalPrice": 39990000,
+    "region": "TOAN_QUOC",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://cellphones.com.vn/apple/iphone"
+  },
+  {
+    "source": "CELLPHONES",
+    "productName": "Huawei Watch GT7 41mm dây da",
+    "categorySlug": "smartwatch",
+    "brandName": "Huawei",
+    "variantName": "41mm, dây da, máy mới",
+    "price": 6990000,
+    "originalPrice": 7490000,
+    "region": "TOAN_QUOC",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://cellphones.com.vn/dong-ho-thong-minh-huawei-watch-gt7.html"
+  },
+  {
+    "source": "FPT_SHOP",
+    "productName": "AirPods 5 hộp sạc USB-C",
+    "categorySlug": "phu-kien",
+    "brandName": "Apple",
+    "variantName": "Hộp sạc USB-C, máy mới",
+    "price": 3790000,
+    "region": "TOAN_QUOC",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://fptshop.com.vn/phu-kien/tai-nghe-airpods-5?sku=00932226"
+  },
+  {
+    "source": "FPT_SHOP",
+    "productName": "iPhone 17 Pro Max 256GB",
+    "categorySlug": "dien-thoai",
+    "brandName": "Apple",
+    "variantName": "256GB, máy mới",
+    "price": 34990000,
+    "region": "TOAN_QUOC",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-256gb?sku=00921801"
+  },
+  {
+    "source": "FPT_SHOP",
+    "productName": "MacBook Air 13 M5 10CPU 8GPU 16GB 512GB",
+    "categorySlug": "laptop",
+    "brandName": "Apple",
+    "variantName": "13 inch M5, 10CPU/8GPU, 16GB/512GB",
+    "price": 34490000,
+    "originalPrice": 35990000,
+    "region": "TOAN_QUOC",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://fptshop.com.vn/may-tinh-xach-tay/macbook-air"
+  }
+]

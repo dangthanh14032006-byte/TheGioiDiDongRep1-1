@@ -1,0 +1,14 @@
+[
+  {
+    "productName": "Tên sản phẩm và dung lượng",
+    "categorySlug": "dien-thoai",
+    "brandName": "Tên hãng",
+    "variantName": "256GB",
+    "price": 10000000,
+    "originalPrice": 12000000,
+    "promotionText": "Điều kiện ưu đãi được ghi rõ trên trang nguồn",
+    "region": "hn",
+    "priceAsOf": "2026-12-14T10:00:00+07:00",
+    "sourceUrl": "https://www.thegioididong.com/dtdd/ten-san-pham"
+  }
+]

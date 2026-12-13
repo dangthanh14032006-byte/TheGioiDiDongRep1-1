@@ -1,0 +1,59 @@
+[
+  {
+    "productName": "Laptop HP 240R G10 C3RU7AT Core 5 120U 16GB 512GB",
+    "categorySlug": "laptop",
+    "brandName": "HP",
+    "variantName": "C3RU7AT, 16GB RAM, 512GB SSD",
+    "price": 20190000,
+    "originalPrice": 29090000,
+    "promotionText": "Giá niêm yết có điều kiện ưu đãi; xem nguồn trước khi mua.",
+    "region": "hcm",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://www.thegioididong.com/laptop/hp-240r-g10-core-5-120u-c3ru7at"
+  },
+  {
+    "productName": "iPad A16 WiFi 128GB",
+    "categorySlug": "tablet",
+    "brandName": "Apple",
+    "variantName": "WiFi 128GB",
+    "price": 12090000,
+    "originalPrice": 12790000,
+    "promotionText": "Một số quà tặng phải chọn một; xem điều kiện tại nguồn.",
+    "region": "hcm",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://www.thegioididong.com/may-tinh-bang/ipad-11-wifi-128gb?itm_content=Listing_Product_1600939"
+  },
+  {
+    "productName": "AirPods 5 hộp sạc USB-C",
+    "categorySlug": "phu-kien",
+    "brandName": "Apple",
+    "variantName": "Hộp sạc USB-C",
+    "price": 3390000,
+    "originalPrice": 3790000,
+    "region": "hcm",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://www.thegioididong.com/tai-nghe/airpods-5?code=0166400000038"
+  },
+  {
+    "productName": "Huawei Watch 5 46mm viền thép dây cao su",
+    "categorySlug": "smartwatch",
+    "brandName": "Huawei",
+    "variantName": "46mm, viền thép, dây cao su",
+    "price": 8990000,
+    "originalPrice": 9810000,
+    "region": "hcm",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://www.thegioididong.com/dong-ho-thong-minh/huawei-watch-5-46mm"
+  },
+  {
+    "productName": "Huawei Watch GT 6 41mm viền thép dây da",
+    "categorySlug": "smartwatch",
+    "brandName": "Huawei",
+    "variantName": "41mm, viền thép, dây da",
+    "price": 4790000,
+    "originalPrice": 5990000,
+    "region": "hcm",
+    "priceAsOf": "2026-12-14T00:00:00+07:00",
+    "sourceUrl": "https://www.thegioididong.com/dong-ho-thong-minh/huawei-watch-gt-6-41mm-vien-thep-day-da"
+  }
+]

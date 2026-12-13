@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import ChatbotWidget from '@/components/ChatbotWidget';
+import ChatbotLauncher from '@/components/ChatbotLauncher';
 
 export const metadata: Metadata = {
   title: 'KikiMobile.com - Điện thoại, Laptop, Phụ kiện chính hãng',
@@ -16,7 +16,7 @@ export default function RootLayout({
     <html lang="vi">
       <body className="min-h-screen flex flex-col bg-[#f4f4f4] antialiased">
         {children}
-        <ChatbotWidget />
+        <ChatbotLauncher />
       </body>
     </html>
   );
