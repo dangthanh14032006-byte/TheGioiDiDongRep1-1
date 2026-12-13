@@ -326,14 +326,14 @@ function comparisonLine(product: CatalogProduct) {
 
 function actionsFor(intent: Intent, data: Retrieved): Action[] {
   if (data.products[0] && !data.products[0].isActive) return [];
-  const category = data.products[0]?.category.slug || data.category || 'dien-thoai';
+  const category = data.products[0]?.category.slug || data.nearest?.category.slug || data.category || 'dien-thoai';
   const catalog: Action = { label: 'Xem danh mục', href: `/dien-thoai?category=${category}`, type: 'primary' };
   if (intent === 'COMPLAINT') return [{ label: 'Tra cứu đơn hàng', href: '/tra-cuu' }];
   if (intent === 'ORDER') return [{ label: 'Tra cứu đơn hàng', href: '/tra-cuu', type: 'primary' }];
   if (intent === 'WARRANTY') return [{ label: 'Tra cứu bảo hành', href: '/tra-cuu', type: 'primary' }];
   if (intent === 'INSTALLMENT') return [{ label: 'Xem trả góp', href: '/tra-gop', type: 'primary' }];
   if (intent === 'PROMOTION') return [{ label: 'Xem trả góp', href: '/tra-gop', type: 'primary' }, catalog];
-  const product = data.products[0];
+  const product = data.products[0] || data.nearest;
   return product ? [{ label: 'Xem sản phẩm', href: `/dien-thoai/${product.slug}`, type: 'primary' }, catalog] : [catalog];
 }
 
