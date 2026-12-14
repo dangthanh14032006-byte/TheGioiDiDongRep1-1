@@ -13,7 +13,7 @@ const rowSchema = z.object({
   specs: specSchema.refine((value) => Object.keys(value).length > 0, 'Cần ít nhất một thông số'),
   sourceUrl: z.string().url().refine((value) => {
     const host = new URL(value).hostname;
-    return ['apple.com', 'samsung.com', 'mi.com', 'dell.com', 'asus.com', 'lenovo.com', 'hp.com', 'acer.com'].some((domain) => host === domain || host.endsWith(`.${domain}`));
+    return ['apple.com', 'samsung.com', 'mi.com', 'dell.com', 'asus.com', 'lenovo.com', 'hp.com', 'acer.com', 'anker.com', 'logitech.com'].some((domain) => host === domain || host.endsWith(`.${domain}`));
   }, 'Cần URL thông số từ hãng'),
   checkedAt: z.string().datetime({ offset: true }),
 });
