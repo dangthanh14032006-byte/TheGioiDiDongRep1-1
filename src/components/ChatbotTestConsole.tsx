@@ -77,8 +77,9 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
           cards: Array.isArray(data.cards) ? data.cards as ChatCard[] : [],
           comparison: Array.isArray(data.comparison) ? data.comparison as ChatComparison : undefined,
           status: 200, elapsed: Math.round(performance.now() - started) };
-        setHistory((items) => received ? items.map((item, index) => index === previous.length + 1 ? entry : item) : [...items, entry]);
+        const isFirstChunk = !received;
         received = true;
+        setHistory((items) => isFirstChunk ? [...items, entry] : items.map((item, index) => index === previous.length + 1 ? entry : item));
       });
       if (!received) throw new Error('Không có câu trả lời.');
     } catch (error) {
