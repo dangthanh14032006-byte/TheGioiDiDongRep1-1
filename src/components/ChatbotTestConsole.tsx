@@ -34,7 +34,7 @@ const DEMO_CASES = [
   { name: 'Chính sách mẫu', prompt: 'Chính sách giao hàng?', note: 'Chính sách bốn chuỗi cửa hàng giả lập.' },
 ];
 
-export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string }) {
+export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { websiteHref?: string; catalogHref?: string }) {
   const websiteBase = websiteHref?.replace(/\/$/, '');
   const actionHref = (href: string) => href.startsWith('/') && websiteBase ? `${websiteBase}${href}` : href;
   const [region, setRegion] = useState<'MIEN_BAC' | 'MIEN_TRUNG' | 'MIEN_NAM'>('MIEN_NAM');
@@ -49,6 +49,8 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [history, pending]);
   useEffect(() => {
     try { const saved = JSON.parse(sessionStorage.getItem('kiki_test_history') || '[]'); if (Array.isArray(saved)) setHistory(saved.slice(-20)); } catch { /* Ignore invalid data. */ }
+    const question = new URLSearchParams(window.location.search).get('question');
+    if (question) setInput(question.slice(0, 1000));
     setHydrated(true);
   }, []);
   useEffect(() => { if (hydrated) sessionStorage.setItem('kiki_test_history', JSON.stringify(history.slice(-20))); }, [history, hydrated]);
@@ -111,7 +113,10 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
             <h1 className="text-2xl md:text-3xl font-bold">Chatbot AI KikiMobile</h1>
             <p className="text-sm text-slate-600 mt-1">Trợ lý tư vấn cho đồ án KikiMobile.</p>
           </div>
-          {websiteBase && <Link href={websiteBase} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">Mở website bán hàng</Link>}
+          <div className="flex flex-wrap gap-2">
+            {catalogHref && <Link href={catalogHref} className="rounded-lg border border-amber-400 bg-amber-100 px-4 py-2 text-sm font-semibold hover:bg-amber-200">Chọn trong 1.000 sản phẩm mẫu</Link>}
+            {websiteBase && <Link href={websiteBase} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">Mở website bán hàng</Link>}
+          </div>
         </div>
 
         <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Đây là đồ án mô phỏng. Sản phẩm, giá, tồn kho, đơn hàng và chính sách trong bộ dữ liệu Word đều là dữ liệu giả lập, không dùng để mua bán thật.</p>
