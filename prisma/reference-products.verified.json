@@ -25,5 +25,41 @@
     "specs": { "screen": "AMOLED 6,67 inch, 2712 x 1220, đến 120Hz", "chip": "MediaTek Dimensity 7300-Ultra", "ram": "8GB", "battery": "5110mAh", "charging": "45W", "camera": "Camera chính 200MP", "storage": "256GB" },
     "sourceUrl": "https://www.mi.com/vn/product/redmi-note-14-pro-5g/specs/",
     "checkedAt": "2026-12-14T00:00:00+07:00"
+  },
+  {
+    "modelKey": "apple-ipad-air-11-m3",
+    "name": "iPad Air 11 inch M3",
+    "brandName": "Apple",
+    "categorySlug": "tablet",
+    "specs": { "screen": "Liquid Retina 11 inch, 2360 x 1640, 500 nit", "chip": "Apple M3", "ram": "8GB", "battery": "Lên đến 10 giờ lướt web bằng Wi-Fi hoặc xem video", "storage": "128GB, 256GB, 512GB hoặc 1TB" },
+    "sourceUrl": "https://support.apple.com/vi-vn/122241",
+    "checkedAt": "2026-12-14T00:00:00+07:00"
+  },
+  {
+    "modelKey": "asus-vivobook-15-x1504va",
+    "name": "ASUS Vivobook 15 X1504VA",
+    "brandName": "ASUS",
+    "categorySlug": "laptop",
+    "specs": { "screen": "15,6 inch FHD 1920 x 1080 IPS, 60Hz", "chip": "Intel Core i5-1335U", "ram": "8GB DDR4 trên bo mạch; hỗ trợ tối đa 16GB", "storage": "SSD 512GB M.2 NVMe PCIe 3.0" },
+    "sourceUrl": "https://www.asus.com/vn/laptops/for-home/vivobook/asus-vivobook-15-x1504/techspec/",
+    "checkedAt": "2026-12-14T00:00:00+07:00"
+  },
+  {
+    "modelKey": "samsung-galaxy-watch7-44mm-bluetooth",
+    "name": "Samsung Galaxy Watch7 44mm Bluetooth",
+    "brandName": "Samsung",
+    "categorySlug": "smartwatch",
+    "specs": { "screen": "Super AMOLED 1,5 inch, 480 x 480", "ram": "2GB", "battery": "425mAh; tối đa 40 giờ khi tắt Always On Display", "storage": "32GB" },
+    "sourceUrl": "https://www.samsung.com/vn/watches/galaxy-watch/galaxy-watch7-44mm-green-bluetooth-sm-l310nzgaxxv/",
+    "checkedAt": "2026-12-14T00:00:00+07:00"
+  },
+  {
+    "modelKey": "anker-nano-a1259",
+    "name": "Pin dự phòng Anker Nano A1259 10000mAh 30W",
+    "brandName": "Anker",
+    "categorySlug": "phu-kien",
+    "specs": { "battery": "10000mAh", "charging": "USB-C tối đa 30W khi dùng một cổng; tổng đầu ra tối đa 24W", "storage": "Không áp dụng" },
+    "sourceUrl": "https://www.anker.com/products/a1259-built-in-cable-power-bank-10000mah",
+    "checkedAt": "2026-12-14T00:00:00+07:00"
   }
 ]
