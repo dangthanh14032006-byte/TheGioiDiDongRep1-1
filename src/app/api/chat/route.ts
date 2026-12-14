@@ -29,7 +29,7 @@ type Intent = 'INVENTORY' | 'BRANCH' | 'CART' | 'REVIEWS' | 'COMPARE' | 'RECOMME
 type Action = { label: string; href: string; type?: 'primary' | 'secondary' | 'urgent' };
 const RATE_LIMIT = 25;
 const requests = new Map<string, { count: number; resetAt: number }>();
-const STOP_WORDS = new Set('cho toi minh em anh chi co con hang o dau gia bao nhieu la nhu the nao nen mua muon tu van so sanh duoi tren trieu tr cu ve voi cua giup kiem tra danh review san pham may dien thoai laptop tablet phu kien dong ho smartwatch khuyen mai tra gop khong thuc te hien tai the gioi di dong tgdd cellphones fpt shop tai trung binh day da vien thep cao su du lieu mau mot chiec khoang tam toi da ngan sach vnd nghin ngan dong cac mau ban nao xem goi y phu hop chup anh choi game pin trau nguoi lon tuoi hoc tap van phong dung luong phien ban nhung tung ban den tinh tien thang'.split(' '));
+const STOP_WORDS = new Set('cho toi minh em anh chi co con hang o dau gia bao nhieu la nhu the nao nen mua muon tu van so sanh duoi tren trieu tr cu ve voi cua giup kiem tra danh review san pham may dien thoai laptop tablet phu kien dong ho smartwatch khuyen mai tra gop khong thuc te hien tai the gioi di dong tgdd cellphones fpt shop tai trung binh day da vien thep cao su du lieu mau mot chiec khoang tam toi da ngan sach vnd nghin ngan dong cac mau ban nao xem goi y phu hop chup anh choi game pin trau nguoi lon tuoi hoc tap van phong dung luong phien ban nhung tung ban den tinh tien thang lau du phong'.split(' '));
 
 function normalize(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
@@ -197,7 +197,7 @@ function needsFrom(message: string): Need[] {
   return (Object.entries({
     camera: /chup anh|camera|quay video/,
     gaming: /choi game|gaming|hieu nang/,
-    battery: /pin trau|pin lau|thoi luong pin/,
+    battery: /pin trau|pin lau|thoi luong pin|sac du phong|pin du phong/,
     senior: /nguoi lon tuoi|nguoi gia|de su dung/,
     office: /van phong|hoc tap|lam viec/,
   }) as [Need, RegExp][]).filter(([, pattern]) => pattern.test(m)).map(([need]) => need);
@@ -278,7 +278,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
     .replace(/\b\d+\s*(?:gb|tb)\b/g, '').replace(/(?:mau\s+)?(?:titan\s+)?(?:sa mac|tu nhien|den|trang|xanh|do|vang|hong|tim|bac|xam)\b/g, '')
     .replace(/\b(?:pin|sac|man hinh|ram|chip|camera|thong so|cau hinh|bao nhieu|nhanh)\b/g, '');
   const terms = intent === 'RECOMMEND'
-    ? termsFrom(searchable.replace(/chup anh|choi game|pin trau|pin lau|nguoi lon tuoi|nguoi gia|de su dung|hoc tap|van phong|lam viec|hieu nang|quay video|thoi luong pin/g, ''))
+    ? termsFrom(searchable.replace(/chup anh|choi game|pin trau|pin lau|sac du phong|pin du phong|nguoi lon tuoi|nguoi gia|de su dung|hoc tap|van phong|lam viec|hieu nang|quay video|thoi luong pin/g, ''))
       .filter((term) => !['camera', 'gaming', 'video', 'battery', 'screen', 'inch'].includes(term))
     : termsFrom(searchable);
   const wantsDemo = /du lieu mau|kiki-demo-/.test(normalize(message)) || /#\s*\d+/.test(message);
@@ -323,6 +323,9 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
     });
   }
   const normalized = normalize(message);
+  if (intent === 'RECOMMEND' && /sac du phong|pin du phong/.test(normalized)) {
+    products = products.filter((product) => /pin sac du phong|pin du phong|power bank|powerbank/.test(normalize(product.name)));
+  }
   if (terms.length) {
     products = products.filter((product) => {
       const name = normalize(`${product.name} ${product.brand.name}`);
@@ -689,9 +692,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ reply: 'KikiMobile có điện thoại, laptop, tablet, phụ kiện và smartwatch. Mình có thể tìm giá theo ngân sách, so sánh, kiểm tra tồn kho, đánh giá, ưu đãi, trả góp, bảo hành IMEI và đơn hàng. Anh/Chị muốn hỏi gì?', intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
     }
     const data = await retrieve(queryMessage, context, intent);
-    if (!data.products.length && data.terms.length && ['SPECS', 'GENERAL', 'COMPARE', 'RECOMMEND'].includes(intent)) {
+    if ((intent === 'RECOMMEND' && data.products.length < 3) || (!data.products.length && data.terms.length && ['SPECS', 'GENERAL', 'COMPARE'].includes(intent))) {
       const references = await prisma.referenceProduct.findMany({
-        where: { isActive: true, AND: data.terms.map((term) => ({ name: { contains: term, mode: 'insensitive' as const } })) },
+        where: { isActive: true,
+          ...(data.category ? { categorySlug: data.category } : {}),
+          AND: data.terms.map((term) => ({ name: { contains: term, mode: 'insensitive' as const } })) },
         select: { name: true, specs: true, sourceUrl: true, checkedAt: true }, take: 3,
       });
       if (references.length) {
@@ -708,7 +713,8 @@ export async function POST(req: NextRequest) {
           const rows = (asked.length ? asked : fields).flatMap(([key, label]) => typeof specs[key] === 'string' ? [`- ${label}: ${specs[key]}`] : []);
           return `${product.name} (thông số tham khảo, kiểm tra ${product.checkedAt.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}):\n${rows.join('\n') || '- Chưa có thông số được xác minh cho nội dung hỏi.'}`;
         });
-        return NextResponse.json({ reply: `Dạ, mình tìm thấy thông số từ trang hãng:\n${details.join('\n')}\nKikiMobile chưa có giá bán hoặc tồn kho được xác nhận cho mẫu này.`,
+        const saleReply = data.products.length ? `${groundedReply(intent, data, message)}\n\n` : '';
+        return NextResponse.json({ reply: `${saleReply}Dạ, mình tìm thấy thông số từ trang hãng:\n${details.join('\n')}\nKikiMobile chưa có giá bán hoặc tồn kho được xác nhận cho ${references.length === 1 ? 'mẫu này' : 'các mẫu tham khảo này'}.`,
           intent, actions: references.map((product) => ({ label: `Xem nguồn ${product.name}`, href: product.sourceUrl })).slice(0, 3) });
       }
     }
