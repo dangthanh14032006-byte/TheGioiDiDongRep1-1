@@ -422,6 +422,14 @@ async function demoReply(message: string) {
     const exact = records.filter((record) => normalized.includes(normalize(record.name)));
     records = (exact.length ? exact : records).slice(0, 3);
   }
+  if (kind === 'policy') {
+    const topic = /giao hang|van chuyen|ship/.test(normalized) ? /giao|van chuyen|ship/i
+      : /doi tra|doi moi/.test(normalized) ? /doi|tra/i
+      : /bao hanh/.test(normalized) ? /bao hanh/i
+      : /thanh toan|cod/.test(normalized) ? /thanh toan|cod/i
+      : /thu cu/.test(normalized) ? /thu cu/i : null;
+    if (topic) records = records.filter((record) => topic.test(normalize(record.name)));
+  }
   if (!records.length) return null;
   const lines = records.map((record) => {
     const fields = record.payload as Record<string, string>;
