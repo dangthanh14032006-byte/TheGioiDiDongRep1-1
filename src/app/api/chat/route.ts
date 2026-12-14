@@ -948,12 +948,19 @@ export async function POST(req: NextRequest) {
     if (!data.products.length && ['RECOMMEND', 'GENERAL', 'PRICE'].includes(intent)) {
       const fallbackCat = data.category || categoryFrom(message) || 'dien-thoai';
       const lowPrice = prefersLowPrice(message) || /sinh vien|toi uu|gia re|tiet kiem/.test(m);
+      const budgetWhere = data.budget
+        ? data.budget.direction === 'min'
+          ? { gte: data.budget.amount }
+          : data.budget.direction === 'range'
+            ? { gte: data.budget.min, lte: data.budget.amount }
+            : { lte: data.budget.amount }
+        : undefined;
       const fallbackItems = await prisma.product.findMany({
-        where: { isActive: true, category: { slug: fallbackCat }, variants: { some: { isActive: true } } },
+        where: { isActive: true, category: { slug: fallbackCat }, variants: { some: { isActive: true, ...(budgetWhere ? { salePrice: budgetWhere } : {}) } } },
         include: {
           brand: { select: { name: true, slug: true } },
           category: { select: { name: true, slug: true } },
-          variants: { where: { isActive: true }, orderBy: { salePrice: lowPrice ? 'asc' : 'desc' }, take: 3 },
+          variants: { where: { isActive: true, ...(budgetWhere ? { salePrice: budgetWhere } : {}) }, orderBy: { salePrice: lowPrice ? 'asc' : 'desc' }, take: 3 },
           reviews: { select: { rating: true, comment: true, pros: true, cons: true }, take: 10 },
         },
         take: 24,
