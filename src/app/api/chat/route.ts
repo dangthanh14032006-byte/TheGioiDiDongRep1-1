@@ -393,7 +393,7 @@ function money(value: number | { toString(): string }) {
   return `${Number(value).toLocaleString('vi-VN')}₫`;
 }
 
-async function demoReply(message: string) {
+async function demoReply(message: string, offset = 0) {
   const normalized = normalize(message);
   const category = categoryFrom(message);
   const budget = budgetFrom(message);
@@ -410,8 +410,17 @@ async function demoReply(message: string) {
   else if (planCode || /lai suat|phi ho so|goi tra gop/.test(normalized) || (/tra gop/.test(normalized) && !category && !productCode)) { kind = 'installment'; code = planCode; }
   else if (branchCode || /chi nhanh|cua hang/.test(normalized)) { kind = 'branch'; code = branchCode; }
   else if (/chinh sach|doi tra|giao hang|bao hanh/.test(normalized)) { kind = 'policy'; code = undefined; }
-  let records = code ? await prisma.demoRecord.findMany({ where: { sourceKey: `demo-docx:${kind}:${code}` }, take: 1 })
-    : kind === 'product' ? await prisma.demoRecord.findMany({ where: { kind, ...(category ? { categorySlug: category } : {}), AND: termsFrom(message).map((term) => ({ name: { contains: term, mode: 'insensitive' as const } })) }, take: 300 })
+  const nameTerms = termsFrom(message).filter((term) => !['kiem', 'them', 'tiep', 'nua', 'danh', 'sach', 'gia'].includes(term));
+  const broadBudget = kind === 'product' && !code && budget && nameTerms.length === 0;
+  let records = broadBudget ? await prisma.$queryRaw<Awaited<ReturnType<typeof prisma.demoRecord.findMany>>>(Prisma.sql`
+      SELECT * FROM "DemoRecord" WHERE "kind" = 'product'
+      ${category ? Prisma.sql`AND "categorySlug" = ${category}` : Prisma.empty}
+      AND NULLIF(regexp_replace(COALESCE("payload"->>'Giá (đ)', ''), '[^0-9]', '', 'g'), '')::numeric
+        BETWEEN ${budget.min || (budget.direction === 'min' ? budget.amount : 0)} AND ${budget.direction === 'min' ? 500000000 : budget.amount}
+      ORDER BY NULLIF(regexp_replace(COALESCE("payload"->>'Giá (đ)', ''), '[^0-9]', '', 'g'), '')::numeric, "sourceKey"
+      LIMIT 9 OFFSET ${offset}
+    `) : code ? await prisma.demoRecord.findMany({ where: { sourceKey: `demo-docx:${kind}:${code}` }, take: 1 })
+    : kind === 'product' ? await prisma.demoRecord.findMany({ where: { kind, ...(category ? { categorySlug: category } : {}), AND: nameTerms.map((term) => ({ name: { contains: term, mode: 'insensitive' as const } })) }, take: 300 })
     : await prisma.demoRecord.findMany({ where: { kind }, take: kind === 'policy' ? 9 : 6 });
   if (kind === 'product' && !code) {
     if (!records.length && category) records = await prisma.demoRecord.findMany({ where: { kind, categorySlug: category }, take: 300 });
@@ -420,7 +429,7 @@ async function demoReply(message: string) {
       return Number.isFinite(price) && price >= (budget.min || (budget.direction === 'min' ? budget.amount : 0)) && price <= (budget.direction === 'min' ? Number.MAX_SAFE_INTEGER : budget.amount);
     });
     const exact = records.filter((record) => normalized.includes(normalize(record.name)));
-    records = (exact.length ? exact : records).slice(0, 3);
+    records = (exact.length ? exact : records).slice(0, broadBudget ? 8 : 3);
   }
   if (kind === 'policy') {
     const topic = /giao hang|van chuyen|ship/.test(normalized) ? /giao|van chuyen|ship/i
@@ -433,7 +442,10 @@ async function demoReply(message: string) {
   if (!records.length) return null;
   const lines = records.map((record) => {
     const fields = record.payload as Record<string, string>;
-    if (kind === 'product') return `${fields['Mã SP']} — ${fields['Tên sản phẩm']}, ${fields['Cấu hình, màu']}. Giá mẫu: ${fields['Giá (đ)']}đ; tồn mẫu: ${fields['Tồn']} tại ${fields['Mã CH']}; góp 12 tháng mẫu: ${fields['Góp 12T (đ/tháng)']}đ/tháng.`;
+    if (kind === 'product') {
+      const installment = fields['Góp 12T (đ/tháng)'];
+      return `${fields['Mã SP']} — ${fields['Tên sản phẩm']}, ${fields['Cấu hình, màu']}. Giá mẫu: ${fields['Giá (đ)']}đ; tồn mẫu: ${fields['Tồn']} tại ${fields['Mã CH']}${installment && /\d/.test(installment) ? `; góp 12 tháng mẫu: ${installment}đ/tháng` : ''}.`;
+    }
     if (kind === 'branch') return `${fields['Mã CH']} — ${fields['Chuỗi']}, ${fields['Tên chi nhánh']}, ${fields['Tỉnh/thành']}.`;
     if (kind === 'order') return `${fields['Mã đơn']} — ${fields['Trạng thái']}, ngày ${fields['Ngày']}; mã sản phẩm ${fields['Mã SP']}, số lượng ${fields['SL']}, tiền hàng mẫu ${fields['Tiền hàng (đ)']}đ.`;
     if (kind === 'installment') return `${fields['Mã gói']}: ${fields['Kỳ hạn']}, lãi phẳng ${fields['Lãi phẳng/tháng']}/tháng, phí hồ sơ ${fields['Phí hồ sơ (% giá)']}, trả trước ${fields['Trả trước']}.`;
@@ -442,7 +454,8 @@ async function demoReply(message: string) {
   const noteNumber = { policy: 1, installment: 2, product: 3, order: 4 }[kind];
   const note = noteNumber ? await prisma.demoRecord.findUnique({ where: { sourceKey: `demo-docx:note:${noteNumber}` }, select: { payload: true } }) : null;
   const noteText = note && typeof note.payload === 'object' && !Array.isArray(note.payload) ? (note.payload as Record<string, unknown>)['Nội dung'] : null;
-  return { reply: `[DỮ LIỆU MÔ PHỎNG — KHÔNG PHẢI HÀNG BÁN THẬT]\n${lines.join('\n')}${typeof noteText === 'string' ? `\nGhi chú: ${noteText}` : ''}`, intent: 'GENERAL', actions: [] };
+  const more = broadBudget && records.length === 8 ? '\nCòn mẫu khác trong ngân sách này. Hãy hỏi “đưa thêm sản phẩm nữa” để xem tiếp.' : '';
+  return { reply: `[DỮ LIỆU MÔ PHỎNG — KHÔNG PHẢI HÀNG BÁN THẬT]\n${lines.join('\n')}${more}${typeof noteText === 'string' && !broadBudget ? `\nGhi chú: ${noteText}` : ''}`, intent: 'GENERAL', actions: [] };
 }
 
 function productLine(product: CatalogProduct) {
@@ -671,11 +684,15 @@ export async function POST(req: NextRequest) {
   const awaitingContact = (history || []).at(-1)?.role === 'model' && /Tôi tên \[họ tên\]/.test((history || []).at(-1)?.content || '');
   const classified = classify(message);
   const aiClassified = classified === 'GENERAL' ? await geminiIntent(message) : null;
-  const intent = awaitingContact && /\b0\d{9,10}\b/.test(message) ? 'COMPLAINT' : aiClassified || classified;
+  const moreProducts = /(?:cho|dua|xem|liet ke)?\s*(?:them|tiep)(?:\s+san pham|\s+mau)?|san pham (?:khac|nua)/.test(m);
+  const budgetHistory = (history || []).map((entry, index) => ({ ...entry, index })).reverse().find((entry) => entry.role === 'user' && budgetFrom(entry.content));
+  const continueBudget = moreProducts && budgetHistory && !budgetFrom(message);
+  const intent = awaitingContact && /\b0\d{9,10}\b/.test(message) ? 'COMPLAINT' : continueBudget ? 'PRICE' : aiClassified || classified;
   const previousProductQuestion = (history || []).slice().reverse().find((entry) => entry.role === 'user' && (brandsFrom(entry.content).length || categoryFrom(entry.content)));
   const followUp = ['PRICE', 'INVENTORY', 'REVIEWS', 'INSTALLMENT', 'COMPARE', 'RECOMMEND', 'SPECS'].includes(intent)
     && !brandsFrom(message).length && !categoryFrom(message) && previousProductQuestion;
-  const queryMessage = followUp ? `${message} ${previousProductQuestion.content}` : message;
+  const queryMessage = continueBudget ? budgetHistory.content : followUp ? `${message} ${previousProductQuestion.content}` : message;
+  const catalogOffset = continueBudget ? (1 + (history || []).slice(budgetHistory.index + 1).filter((entry) => entry.role === 'user' && /them|tiep|san pham (?:khac|nua)/.test(normalize(entry.content))).length) * 8 : 0;
   try {
     if (intent === 'RECOMMEND' && !budgetFrom(message) && !needsFrom(message).length) {
       return NextResponse.json({ reply: `Để gợi ý sát nhu cầu, Anh/Chị cho mình biết ${categoryFrom(message) ? 'ngân sách dự kiến và mục đích sử dụng' : 'loại thiết bị, ngân sách dự kiến và mục đích sử dụng'} nhé.`, intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
@@ -754,6 +771,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ reply: 'KikiMobile có điện thoại, laptop, tablet, phụ kiện và smartwatch. Mình có thể tìm giá theo ngân sách, so sánh, kiểm tra tồn kho, đánh giá, ưu đãi, trả góp, bảo hành IMEI và đơn hàng. Anh/Chị muốn hỏi gì?', intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
     }
     const data = await retrieve(queryMessage, context, intent);
+    const genericBudget = budgetFrom(queryMessage) && !brandsFrom(queryMessage).length
+      && !termsFrom(queryMessage).filter((term) => !['kiem', 'them', 'tiep', 'nua', 'danh', 'sach', 'gia'].includes(term)).length;
+    if (genericBudget) {
+      const sample = await demoReply(queryMessage, catalogOffset);
+      if (sample) return NextResponse.json({ ...sample, intent: 'PRICE', reply: catalogOffset || !data.products.length ? sample.reply : `${groundedReply(intent, data, queryMessage)}\n\n${sample.reply}` });
+    }
     if (!data.products.length && (data.terms.length || categoryFrom(message)) && !['ORDER', 'WARRANTY', 'COMPLAINT', 'SERVICE'].includes(intent)) {
       const sample = await demoReply(message);
       if (sample) return NextResponse.json(sample);
