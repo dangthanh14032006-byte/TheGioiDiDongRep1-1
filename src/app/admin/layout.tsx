@@ -13,7 +13,8 @@ import {
   ArrowLeft,
   Bell,
   LogOut,
-  Search
+  Search,
+  MessageSquare
 } from 'lucide-react';
 
 export default function AdminLayout({
@@ -59,6 +60,7 @@ export default function AdminLayout({
     { name: 'Kho hàng & Mã IMEI', href: '/admin/inventory', icon: Barcode },
     { name: 'Hồ sơ Trả góp', href: '/admin/installments', icon: CreditCard, badge: 'New' },
     { name: 'Khách hàng (CRM)', href: '/admin/customers', icon: Users },
+    { name: 'Phiếu hỗ trợ chatbot', href: '/admin/support', icon: MessageSquare },
   ];
 
   return (

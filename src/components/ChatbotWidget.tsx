@@ -3,6 +3,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import ChatAnswerExtras, { ChatCard, ChatComparison } from './ChatAnswerExtras';
+import ChatText from './ChatText';
+import { readCart } from '@/lib/chat-cart';
+import { streamChat } from '@/lib/chat-stream-client';
 import { 
   Bot, 
   Send, 
@@ -28,6 +32,11 @@ interface ChatMessage {
   text: string;
   timestamp: string;
   actions?: ChatAction[];
+  cards?: ChatCard[];
+  comparison?: ChatComparison;
+  feedback?: 'up' | 'down';
+  animate?: boolean;
+  retryText?: string;
 }
 
 const QUICK_PROMPTS = [
@@ -40,6 +49,12 @@ const QUICK_PROMPTS = [
   '💻 Tư vấn laptop Dell',
   '⌚ Tư vấn smartwatch',
 ];
+function promptsFor(pathname: string) {
+  if (/^\/dien-thoai\/[^/]+$/.test(pathname)) return ['Thông số pin, sạc và màn hình của máy này?', 'Máy này còn bản 512GB không?', 'Tính trả góp máy này 12 tháng', ...QUICK_PROMPTS.slice(0, 3)];
+  if (pathname === '/gio-hang') return ['Giỏ hàng của tôi có gì?', 'Tôi có thể thanh toán thế nào?', ...QUICK_PROMPTS.slice(0, 3)];
+  if (pathname === '/tra-gop') return ['Tính trả góp iPhone 16 Pro Max 12 tháng', 'Có thể trả trước bao nhiêu?', ...QUICK_PROMPTS.slice(0, 3)];
+  return QUICK_PROMPTS;
+}
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'msg-welcome',
@@ -77,7 +92,7 @@ export default function ChatbotWidget() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      sessionStorage.setItem('kiki_chat_messages', JSON.stringify(messages.slice(-20)));
+      sessionStorage.setItem('kiki_chat_messages', JSON.stringify(messages.slice(-20).map((item) => ({ ...item, animate: false }))));
       sessionStorage.setItem('kiki_chat_region', region);
     } catch { /* Storage can be unavailable in private mode. */ }
   }, [messages, region, hydrated]);
@@ -118,39 +133,32 @@ export default function ChatbotWidget() {
         productSlug: productMatch ? productMatch[1] : undefined,
         region,
         city: localStorage.getItem('tgdd_selected_province') || undefined,
+        cartItems: readCart().map((item) => ({ name: item.name, variant: item.variant, quantity: item.quantity, price: item.price })),
       };
 
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
-      let res: Response;
+      const botId = `bot-${crypto.randomUUID()}`;
+      let received = false;
+      let data: Record<string, unknown>;
       try {
-        res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
+        data = await streamChat({
           message: text.trim(),
           history: historyPayload,
           context: contextPayload,
-        }),
+        }, controller.signal, (partial, meta) => {
+          if (!received) {
+            received = true;
+            setMessages((prev) => [...prev, { id: botId, sender: 'bot', text: partial, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              actions: Array.isArray(meta.actions) ? meta.actions as ChatAction[] : undefined,
+              cards: Array.isArray(meta.cards) ? meta.cards as ChatCard[] : undefined,
+              comparison: Array.isArray(meta.comparison) ? meta.comparison as ChatComparison : undefined }]);
+          } else setMessages((prev) => prev.map((item) => item.id === botId ? { ...item, text: partial } : item));
         });
       } finally {
         clearTimeout(timeout);
       }
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Máy chủ đang bận. Vui lòng thử lại.');
-      const botReply = typeof data.reply === 'string' ? data.reply : 'Chưa có câu trả lời. Vui lòng thử lại.';
-
-      const botMsg: ChatMessage = {
-        id: `bot-${crypto.randomUUID()}`,
-        sender: 'bot',
-        text: botReply,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        actions: Array.isArray(data.actions) ? data.actions : undefined,
-      };
-
-      setMessages((prev) => [...prev, botMsg]);
+      if (!received) throw new Error(typeof data.reply === 'string' ? data.reply : 'Chưa có câu trả lời. Vui lòng thử lại.');
     } catch (err) {
       const errorMsg: ChatMessage = {
         id: `err-${crypto.randomUUID()}`,
@@ -159,11 +167,20 @@ export default function ChatbotWidget() {
           ? 'Yêu cầu mất quá nhiều thời gian. Anh/Chị vui lòng thử lại.'
           : err instanceof Error ? err.message : 'Chưa kết nối được máy chủ. Anh/Chị vui lòng thử lại.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        retryText: text.trim(),
       };
       setMessages((prev) => [...prev, errorMsg]);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const sendFeedback = async (id: string, rating: 'up' | 'down', question: string, answer: string) => {
+    try {
+      const response = await fetch('/api/chat-feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating, question: question.slice(0, 1000), answer: answer.slice(0, 2000) }) });
+      if (response.ok) setMessages((items) => items.map((item) => item.id === id ? { ...item, feedback: rating } : item));
+    } catch { /* The conversation stays usable if feedback cannot be saved. */ }
   };
 
   return (
@@ -257,7 +274,7 @@ export default function ChatbotWidget() {
               </span>
             </div>
 
-            {messages.map((msg) => (
+            {messages.map((msg, messageIndex) => (
               <div
                 key={msg.id}
                 className={`flex gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -274,7 +291,7 @@ export default function ChatbotWidget() {
                       : 'bg-white text-gray-900 border border-gray-200 rounded-bl-xs'
                   }`}
                 >
-                  <div className="whitespace-pre-line leading-relaxed">{msg.text}</div>
+                  <div className="leading-relaxed"><ChatText text={msg.text} animate={msg.animate} /></div>
                   {msg.sender === 'bot' && msg.actions && msg.actions.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1.5">
                       {msg.actions.map((act, idx) =>
@@ -304,6 +321,14 @@ export default function ChatbotWidget() {
                       )}
                     </div>
                   )}
+                  {msg.sender === 'bot' && <ChatAnswerExtras cards={msg.cards} comparison={msg.comparison} />}
+                  {msg.retryText && <button type="button" disabled={isLoading} onClick={() => handleSendMessage(msg.retryText)} className="text-xs font-semibold text-blue-700 disabled:opacity-50">Gửi lại</button>}
+                  {msg.sender === 'bot' && msg.id !== 'msg-welcome' && <div className="flex gap-2 pt-1 text-[10px] text-gray-500">
+                    <span>Câu trả lời hữu ích?</span>
+                    <button type="button" aria-label="Đánh giá hữu ích" disabled={Boolean(msg.feedback)} onClick={() => sendFeedback(msg.id, 'up', messages[messageIndex - 1]?.text || '', msg.text)} className="hover:text-green-700 disabled:font-bold">👍</button>
+                    <button type="button" aria-label="Đánh giá chưa hữu ích" disabled={Boolean(msg.feedback)} onClick={() => sendFeedback(msg.id, 'down', messages[messageIndex - 1]?.text || '', msg.text)} className="hover:text-red-700 disabled:font-bold">👎</button>
+                    {msg.feedback && <span>Đã ghi nhận</span>}
+                  </div>}
                   <div
                     className={`text-[9px] text-right ${
                       msg.sender === 'user' ? 'text-gray-400' : 'text-gray-400'
@@ -335,7 +360,7 @@ export default function ChatbotWidget() {
 
           {/* Nút câu hỏi gợi ý nhanh */}
           <div className="bg-white border-t border-gray-100 p-2 overflow-x-auto scrollbar-none flex gap-1.5 flex-shrink-0">
-            {QUICK_PROMPTS.map((prompt, idx) => (
+            {promptsFor(pathname || '/').map((prompt, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSendMessage(prompt)}

@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { MOCK_PRODUCTS } from '@/data/mock-data';
+import { Product } from '@/types';
+import { addToCart } from '@/lib/chat-cart';
 import { 
   Star, 
   ShieldCheck, 
@@ -28,10 +29,22 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const slug = params?.slug as string;
 
-  // Tìm sản phẩm theo slug (mặc định lấy iPhone nếu không khớp)
-  const product = MOCK_PRODUCTS.find((p) => p.slug === slug) || MOCK_PRODUCTS[0];
-
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(0);
+  useEffect(() => {
+    if (!slug) return;
+    const controller = new AbortController();
+    setLoaded(false);
+    fetch(`/api/products/${slug}`, { signal: controller.signal }).then(async (response) => {
+      setProduct(response.ok ? await response.json() as Product : null);
+    }).catch(() => setProduct(null)).finally(() => setLoaded(true));
+    return () => controller.abort();
+  }, [slug]);
+
+  if (!product?.variants.length) return <div className="min-h-screen bg-gray-50"><Header /><main className="mx-auto max-w-5xl p-8 text-sm">
+    {loaded ? 'Sản phẩm này hiện không có dữ liệu đang bán.' : 'Đang tải sản phẩm...'} <Link href="/dien-thoai" className="ml-2 text-blue-700 underline">Xem danh mục</Link>
+  </main><Footer /></div>;
   const selectedVariant = product.variants[selectedVariantIndex] || product.variants[0];
 
   const formatPrice = (price: number) => {
@@ -41,10 +54,12 @@ export default function ProductDetailPage() {
   const discountAmount = selectedVariant.originalPrice - selectedVariant.salePrice;
   const discountPercent = Math.round((discountAmount / selectedVariant.originalPrice) * 100);
 
-  // Tính tiền trả góp ước tính (trả trước 30%, kỳ hạn 6 tháng, lãi 0%)
+  // Chỉ tính tiền gốc tham khảo; lãi và phí phụ thuộc đơn vị tài chính.
   const installmentMonthly = Math.round((selectedVariant.salePrice * 0.7) / 6);
 
   const handleBuyNow = () => {
+    addToCart({ slug: product.slug, name: product.name, variant: `${selectedVariant.storage}, ${selectedVariant.colorName}`,
+      image: selectedVariant.image || product.thumbnail, price: selectedVariant.salePrice });
     router.push('/gio-hang');
   };
 
@@ -72,12 +87,12 @@ export default function ProductDetailPage() {
           <div className="flex items-center gap-3 text-xs text-gray-600">
             <div className="flex items-center gap-1">
               <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-              <span className="font-bold text-gray-900">{product.rating}</span>
-              <span>({product.reviewsCount} đánh giá)</span>
+              <span className="font-bold text-gray-900">{product.reviewsCount ? product.rating.toFixed(1) : 'Chưa có đánh giá'}</span>
+              <span>({product.reviewsCount} đánh giá đã lưu)</span>
             </div>
             <span>•</span>
             <span className="text-green-600 font-semibold flex items-center gap-1">
-              <Check className="w-3.5 h-3.5" /> Còn hàng ({selectedVariant.stockQuantity} máy)
+              <Check className="w-3.5 h-3.5" /> {selectedVariant.stockQuantity ? `${selectedVariant.stockQuantity} IMEI trong kho hệ thống` : 'Chưa có IMEI trong kho'}
             </span>
           </div>
         </div>
@@ -180,22 +195,9 @@ export default function ProductDetailPage() {
             <div className="border border-orange-300 bg-orange-50/50 rounded-xl p-3.5 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-orange-800 uppercase tracking-wide">
                 <Gift className="w-4 h-4 text-orange-600" />
-                Khuyến Mãi Trị Giá Đến 1.500.000₫
+                Kiểm tra ưu đãi hiện hành
               </div>
-              <ul className="text-xs text-gray-700 space-y-1.5">
-                <li className="flex items-start gap-1.5">
-                  <span className="bg-orange-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">1</span>
-                  <span>Tặng gói bảo hành mở rộng rơi vỡ màn hình 12 tháng chính hãng.</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="bg-orange-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">2</span>
-                  <span>Giảm ngay 20% khi mua kèm củ sạc nhanh 25W hoặc tai nghe.</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="bg-orange-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">3</span>
-                  <span>Giảm thêm 500.000₫ khi thanh toán quét mã VietQR tự động.</span>
-                </li>
-              </ul>
+              <p className="text-xs text-gray-700">Ưu đãi và điều kiện áp dụng có thể khác theo nơi nhận hàng. Vui lòng xác nhận với cửa hàng trước khi thanh toán.</p>
             </div>
 
             {/* Các nút hành động mua hàng */}
@@ -209,14 +211,14 @@ export default function ProductDetailPage() {
                 <span className="text-[11px] font-normal text-white/90">Giao hàng tận nơi hoặc nhận tại siêu thị</span>
               </button>
 
-              {/* 2 Nút phụ: Trả góp 0% & Thêm giỏ */}
+              {/* 2 Nút phụ: Trả góp & Thêm giỏ */}
               <div className="grid grid-cols-2 gap-2">
                 <Link
                   href="/tra-gop"
                   className="bg-[#288ad6] hover:bg-[#1a74ba] text-white py-2.5 rounded-xl font-bold text-xs text-center flex flex-col items-center justify-center transition"
                 >
-                  <span>MUA TRẢ GÓP 0%</span>
-                  <span className="text-[10px] text-white/90">Duyệt hồ sơ online</span>
+                  <span>XEM TRẢ GÓP</span>
+                  <span className="text-[10px] text-white/90">Kiểm tra lãi và phí</span>
                 </Link>
 
                 <button
@@ -233,11 +235,11 @@ export default function ProductDetailPage() {
             <div className="bg-gray-50 rounded-xl p-3 text-xs text-gray-600 space-y-1.5">
               <div className="flex items-center gap-2">
                 <Truck className="w-4 h-4 text-blue-600" />
-                <span>Giao hàng miễn phí toàn quốc</span>
+                <span>Hỏi cửa hàng về phí và thời gian giao hàng</span>
               </div>
               <div className="flex items-center gap-2">
                 <RotateCcw className="w-4 h-4 text-green-600" />
-                <span>Hư gì đổi nấy 12 tháng tại hơn 3000 siêu thị</span>
+                <span>Điều kiện đổi trả cần được cửa hàng xác nhận</span>
               </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-red-600" />
