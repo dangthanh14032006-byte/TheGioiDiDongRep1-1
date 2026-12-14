@@ -19,7 +19,8 @@
     "db:seed:curated": "node prisma/seed-curated-catalog.js",
     "db:seed:tgdd": "node prisma/seed-tgdd-offers.js",
     "db:import:tgdd": "node prisma/import-tgdd-offers.js",
-    "db:import:retail": "node prisma/import-tgdd-offers.js"
+    "db:import:retail": "node prisma/import-tgdd-offers.js",
+    "db:import:references": "node prisma/import-reference-products.js prisma/reference-products.verified.json"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

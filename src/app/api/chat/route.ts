@@ -51,7 +51,7 @@ function classify(message: string): Intent {
   if (/tra gop/.test(m)) return 'INSTALLMENT';
   if (/(khuyen mai|uu dai|giam gia|voucher|ma giam)/.test(m)) return 'PROMOTION';
   if (/so sanh/.test(m)) return 'COMPARE';
-  if (/(thong so|cau hinh|man hinh|kich thuoc man|sac nhanh|cong suat sac|pin bao nhieu|dung luong pin|chip gi|ram bao nhieu|camera bao nhieu)/.test(m)) return 'SPECS';
+  if (/(thong so|cau hinh|man hinh|kich thuoc man|sac nhanh|cong suat sac|sac bao nhieu|sac may w|pin bao nhieu|dung luong pin|chip gi|ram bao nhieu|camera bao nhieu)/.test(m)) return 'SPECS';
   if (/(nen mua|tu van|goi y|phu hop|choi game|chup anh|pin trau|nguoi lon tuoi|hoc tap|van phong)/.test(m)) return 'RECOMMEND';
   if (budgetFrom(message) || /\b(gia|bao nhieu|bao tien|muc gia|mau nao|dung luong|phien ban)\b/.test(m)) return 'PRICE';
   return 'GENERAL';
@@ -689,6 +689,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ reply: 'KikiMobile có điện thoại, laptop, tablet, phụ kiện và smartwatch. Mình có thể tìm giá theo ngân sách, so sánh, kiểm tra tồn kho, đánh giá, ưu đãi, trả góp, bảo hành IMEI và đơn hàng. Anh/Chị muốn hỏi gì?', intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
     }
     const data = await retrieve(queryMessage, context, intent);
+    if (!data.products.length && data.terms.length && ['SPECS', 'GENERAL', 'COMPARE', 'RECOMMEND'].includes(intent)) {
+      const references = await prisma.referenceProduct.findMany({
+        where: { isActive: true, AND: data.terms.map((term) => ({ name: { contains: term, mode: 'insensitive' as const } })) },
+        select: { name: true, specs: true, sourceUrl: true, checkedAt: true }, take: 3,
+      });
+      if (references.length) {
+        const requested = normalize(message);
+        const fields = [
+          ['screen', 'Màn hình', /man hinh|screen/], ['chip', 'Chip', /chip|cpu/],
+          ['ram', 'RAM', /\bram\b/], ['battery', 'Pin', /pin|battery/],
+          ['charging', 'Sạc', /sac|charging/], ['camera', 'Camera', /camera|chup anh/],
+          ['storage', 'Dung lượng', /dung luong|\b(?:gb|tb)\b/],
+        ] as const;
+        const asked = fields.filter(([, , pattern]) => pattern.test(requested));
+        const details = references.map((product) => {
+          const specs = product.specs && typeof product.specs === 'object' && !Array.isArray(product.specs) ? product.specs as Record<string, unknown> : {};
+          const rows = (asked.length ? asked : fields).flatMap(([key, label]) => typeof specs[key] === 'string' ? [`- ${label}: ${specs[key]}`] : []);
+          return `${product.name} (thông số tham khảo, kiểm tra ${product.checkedAt.toLocaleDateString('vi-VN')}):\n${rows.join('\n') || '- Chưa có thông số được xác minh cho nội dung hỏi.'}`;
+        });
+        return NextResponse.json({ reply: `Dạ, mình tìm thấy thông số từ trang hãng:\n${details.join('\n')}\nKikiMobile chưa có giá bán hoặc tồn kho được xác nhận cho mẫu này.`,
+          intent, actions: references.map((product) => ({ label: `Xem nguồn ${product.name}`, href: product.sourceUrl })).slice(0, 3) });
+      }
+    }
     const factual = groundedReply(intent, data, message);
     if (!data.products.length && data.terms.length && !['ORDER', 'WARRANTY', 'COMPLAINT'].includes(intent)) {
       try {
