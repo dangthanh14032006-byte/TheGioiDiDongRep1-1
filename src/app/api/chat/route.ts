@@ -58,6 +58,7 @@ function classify(message: string): Intent {
   if (/so sanh|co nen mua.*thay vi|iphone.*android.*cung gia/.test(m)) return 'COMPARE';
   const choosing = /(nen mua|tu van|goi y|phu hop|chon gi|may nao|mau nao|loai nao|co may nao|minh can|muon mua|muon doi may|doi may|mua tang)/.test(m);
   if ((budgetFrom(message) && (needsFrom(message).length || choosing)) || (choosing && needsFrom(message).length)
+    || (categoryFrom(message) && needsFrom(message).length && /\bnao\b/.test(m) && !/\b(nay|do)\b/.test(m))
     || /(mua tang|4.?5 nam khong lag)/.test(m)) return 'RECOMMEND';
   if (/mau nao|mau gi|nhung mau|co mau/.test(m)) return 'PRICE';
   if (/\b(gia|bao tien)\b|bao nhieu tien/.test(m) && !/thong so|cau hinh|pin bao nhieu|sac bao nhieu|ram bao nhieu/.test(m)) return 'PRICE';
@@ -789,7 +790,16 @@ function groundedReply(intent: Intent, data: Retrieved, message: string): string
   if (intent === 'RECOMMEND') {
     const range = data.budget ? data.budget.direction === 'range' ? `${money(data.budget.min)}–${money(data.budget.amount)}` : `không quá ${money(data.budget.amount)}` : '';
     const matching = data.needs.length ? data.products.filter((product) => needScore(product, data.needs) > 0) : data.products;
-    if (data.needs.length && !matching.length) return `Dạ, mình tìm được các mẫu theo loại thiết bị${range ? ` và ngân sách ${range}` : ''}:\n${data.products.slice(0, 3).map((product) => recommendationLine(product, data.needs)).join('\n')}\nDữ liệu chưa có thông số để xác nhận đúng tiêu chí Anh/Chị hỏi; giá mẫu mô phỏng chỉ dùng cho đồ án. Anh/Chị muốn cho mình ngân sách hoặc mẫu máy cụ thể để kiểm tra sâu hơn không?`;
+    if (data.needs.length && !matching.length) {
+      const missingFields: Partial<Record<Need, string>> = {
+        video: 'độ phân giải và chống rung video', waterproof: 'chuẩn kháng nước',
+        charging: 'công suất sạc', heartRate: 'cảm biến đo nhịp tim',
+        noiseCancel: 'chống ồn chủ động', speaker: 'công suất và âm lượng loa',
+      };
+      const fields = data.needs.map((need) => missingFields[need] || 'thông số theo nhu cầu').join(', ');
+      const question = data.budget ? 'Anh/Chị muốn mình kiểm tra kỹ mẫu nào trong danh sách?' : 'Anh/Chị dự kiến ngân sách bao nhiêu?';
+      return `Dạ, mình tìm được các mẫu theo loại thiết bị${range ? ` và ngân sách ${range}` : ''}:\n${data.products.slice(0, 3).map((product) => recommendationLine(product, data.needs)).join('\n')}\nDữ liệu chưa có ${fields} để xác nhận mẫu nào đáp ứng tốt nhất; giá mẫu mô phỏng chỉ dùng cho đồ án. ${question}`;
+    }
     const lowPrice = prefersLowPrice(message);
     const firstPrice = Number(matching[0]?.variants[0]?.salePrice || 0);
     const picks = (lowPrice && !data.budget && firstPrice
