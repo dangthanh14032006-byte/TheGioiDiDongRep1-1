@@ -169,6 +169,20 @@ model ReferenceProduct {
   @@index([categorySlug, brandName])
 }
 
+model DemoRecord {
+  id          String   @id @default(uuid())
+  sourceKey   String   @unique
+  sourceName  String
+  kind        String
+  name        String
+  categorySlug String?
+  payload     Json
+  importedAt  DateTime @default(now())
+
+  @@index([kind, categorySlug])
+  @@index([kind, name])
+}
+
 model InventoryIMEI {
   id            String         @id @default(uuid())
   variantId     String
