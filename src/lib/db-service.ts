@@ -18,7 +18,7 @@ export async function checkDatabaseConnection(): Promise<{ connected: boolean; m
 // Lấy danh sách sản phẩm (từ PostgreSQL hoặc Mock data)
 export async function getProducts(options?: { brand?: string; category?: string }): Promise<Product[]> {
   try {
-    const where: any = { isActive: true };
+    const where: any = { isActive: true, NOT: { id: { startsWith: 'tgdd-prod-' } } };
     if (options?.brand && options.brand !== 'all') {
       where.brand = { slug: options.brand.toLowerCase() };
     }
@@ -28,9 +28,11 @@ export async function getProducts(options?: { brand?: string; category?: string 
       include: {
         brand: true,
         category: true,
-        variants: true,
+        variants: { where: { isActive: true } },
+        reviews: { select: { rating: true } },
       },
       orderBy: { createdAt: 'desc' },
+      take: 120,
     });
 
     if (dbProducts && dbProducts.length > 0) {
@@ -47,9 +49,9 @@ export async function getProducts(options?: { brand?: string; category?: string 
         specs: p.specs as any,
         warrantyMonths: p.warrantyMonths,
         isFeatured: p.isFeatured,
-        rating: 4.8,
-        reviewsCount: 150,
-        installment0: true,
+        rating: p.reviews.length ? p.reviews.reduce((sum, review) => sum + review.rating, 0) / p.reviews.length : 0,
+        reviewsCount: p.reviews.length,
+        installment0: false,
         variants: p.variants.map((v) => ({
           id: v.id,
           sku: v.sku,
@@ -72,7 +74,7 @@ export async function getProducts(options?: { brand?: string; category?: string 
   if (options?.brand && options.brand !== 'all') {
     results = results.filter((p) => p.brand.toLowerCase() === options.brand?.toLowerCase());
   }
-  return results;
+  return results.map((product) => ({ ...product, rating: 0, reviewsCount: 0, installment0: false }));
 }
 
 // Lấy chi tiết sản phẩm theo slug
@@ -83,11 +85,12 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       include: {
         brand: true,
         category: true,
-        variants: true,
+        variants: { where: { isActive: true } },
+        reviews: { select: { rating: true } },
       },
     });
 
-    if (p) {
+    if (p && p.isActive && !p.id.startsWith('tgdd-prod-')) {
       return {
         id: p.id,
         name: p.name,
@@ -101,9 +104,9 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
         specs: p.specs as any,
         warrantyMonths: p.warrantyMonths,
         isFeatured: p.isFeatured,
-        rating: 4.9,
-        reviewsCount: 280,
-        installment0: true,
+        rating: p.reviews.length ? p.reviews.reduce((sum, review) => sum + review.rating, 0) / p.reviews.length : 0,
+        reviewsCount: p.reviews.length,
+        installment0: false,
         variants: p.variants.map((v) => ({
           id: v.id,
           sku: v.sku,
@@ -121,5 +124,5 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     // Fallback
   }
 
-  return MOCK_PRODUCTS.find((p) => p.slug === slug) || MOCK_PRODUCTS[0];
+  return null;
 }

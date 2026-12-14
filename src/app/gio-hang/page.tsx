@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { CartItem, readCart, saveCart } from '@/lib/chat-cart';
 import { 
   ChevronLeft, 
   CheckCircle2, 
@@ -25,16 +26,18 @@ export default function CartPage() {
   const [customerName, setCustomerName] = useState('Nguyễn Văn Thành');
   const [customerPhone, setCustomerPhone] = useState('0988123456');
   const [address, setAddress] = useState('Tòa Landmark 81, P. 22, Q. Bình Thạnh, TP.HCM');
-  const [quantity, setQuantity] = useState(1);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartLoaded, setCartLoaded] = useState(false);
+
+  useEffect(() => { setCartItems(readCart()); setCartLoaded(true); }, []);
+  const updateCart = (items: CartItem[]) => { setCartItems(items); saveCart(items); };
 
   // Trạng thái đơn hàng: FORM -> WAITING_QR (chế độ chờ 5 phút) -> SUCCESS hoặc EXPIRED
   const [orderState, setOrderState] = useState<'FORM' | 'WAITING_QR' | 'SUCCESS' | 'EXPIRED'>('FORM');
   const [countdownSeconds, setCountdownSeconds] = useState(300); // 5 phút = 300 giây
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
-  const price = 32490000;
-  const originalPrice = 34990000;
-  const totalPrice = price * quantity;
+  const totalPrice = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const orderCode = 'TGDD-20261110-8921';
   const transferContent = 'TGDD 8921';
 
@@ -73,6 +76,7 @@ export default function CartPage() {
 
   const handleOrderSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!cartItems.length) return;
     if (paymentMethod === 'VIETQR') {
       // Khi chọn VietQR: Chuyển sang CHẾ ĐỘ CHỜ TRONG 5 PHÚT (Chưa hiện thành công)
       setCountdownSeconds(300);
@@ -305,54 +309,58 @@ export default function CartPage() {
         )}
 
         {/* 4. FORM NHẬP THÔNG TIN ĐẶT HÀNG BAN ĐẦU */}
-        {orderState === 'FORM' && (
+        {orderState === 'FORM' && !cartLoaded && <p className="rounded-xl bg-white p-6 text-sm">Đang tải giỏ hàng...</p>}
+        {orderState === 'FORM' && cartLoaded && !cartItems.length && <div className="rounded-xl bg-white p-6 text-sm">
+          <p>Giỏ hàng của bạn đang trống.</p><Link href="/dien-thoai" className="mt-3 inline-block rounded-lg bg-yellow-400 px-4 py-2 font-semibold">Xem sản phẩm</Link>
+        </div>}
+        {orderState === 'FORM' && cartItems.length > 0 && (
           <form onSubmit={handleOrderSubmit} className="space-y-4">
             {/* Danh sách giỏ hàng */}
             <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
               <h2 className="font-bold text-base text-gray-900 border-b pb-3 mb-3">
-                Giỏ hàng của bạn (1 sản phẩm)
+                Giỏ hàng của bạn ({cartItems.length} sản phẩm)
               </h2>
 
-              <div className="flex items-start gap-4 py-2">
+              {cartItems.map((item) => <div key={`${item.slug}-${item.variant}`} className="flex items-start gap-4 py-2 border-b border-gray-100 last:border-0">
                 <img
-                  src="https://cdn.tgdd.vn/Products/Images/42/329149/iphone-16-pro-max-titan-sa-mac-thumb-600x600.jpg"
-                  alt="iPhone 16 Pro Max"
+                  src={item.image}
+                  alt={item.name}
                   className="w-20 h-20 object-contain border rounded-lg p-1"
                 />
                 <div className="flex-1">
                   <h3 className="font-bold text-sm text-gray-900">
-                    iPhone 16 Pro Max 256GB - Titan Sa Mạc
+                    {item.name} — {item.variant}
                   </h3>
                   <div className="text-xs text-gray-500 mt-1">
-                    Bảo hành chính hãng 12 tháng • 1 đổi 1 trong 30 ngày
+                    Kiểm tra giá và điều kiện mua trước khi xác nhận đơn.
                   </div>
                   <div className="flex items-center justify-between mt-3">
                     <div className="flex items-baseline gap-2">
-                      <span className="font-black text-sm text-[#d0021b]">{formatPrice(price)}</span>
-                      <span className="text-xs text-gray-400 line-through">{formatPrice(originalPrice)}</span>
+                      <span className="font-black text-sm text-[#d0021b]">{formatPrice(item.price)}</span>
                     </div>
 
                     {/* Bộ tăng giảm số lượng */}
                     <div className="flex items-center border border-gray-300 rounded-md">
                       <button
                         type="button"
-                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                        onClick={() => updateCart(cartItems.map((entry) => entry === item ? { ...entry, quantity: Math.max(1, entry.quantity - 1) } : entry))}
                         className="px-2.5 py-0.5 text-gray-600 hover:bg-gray-100"
                       >
                         -
                       </button>
-                      <span className="px-3 py-0.5 text-xs font-bold">{quantity}</span>
+                      <span className="px-3 py-0.5 text-xs font-bold">{item.quantity}</span>
                       <button
                         type="button"
-                        onClick={() => setQuantity(quantity + 1)}
+                        onClick={() => updateCart(cartItems.map((entry) => entry === item ? { ...entry, quantity: Math.min(99, entry.quantity + 1) } : entry))}
                         className="px-2.5 py-0.5 text-gray-600 hover:bg-gray-100"
                       >
                         +
                       </button>
                     </div>
                   </div>
+                  <button type="button" className="mt-2 text-xs text-red-600" onClick={() => updateCart(cartItems.filter((entry) => entry !== item))}>Xóa khỏi giỏ</button>
                 </div>
-              </div>
+              </div>)}
 
               {/* Tạm tính */}
               <div className="border-t border-gray-100 pt-3 mt-3 flex justify-between items-center text-sm">
@@ -424,7 +432,7 @@ export default function CartPage() {
                       : 'border-gray-300 bg-white text-gray-700'
                   }`}
                 >
-                  Giao tận nơi miễn phí
+                  Giao tận nơi (xác nhận phí sau)
                 </button>
                 <button
                   type="button"
@@ -453,7 +461,7 @@ export default function CartPage() {
                 </div>
               ) : (
                 <div className="text-xs bg-gray-50 p-3 rounded-lg text-gray-700">
-                  <span className="font-bold">Siêu thị được chọn:</span> 136 Nguyễn Thái Học, P. Phạm Ngũ Lão, Quận 1, TP.HCM (Sẵn hàng lấy ngay trong 30 phút).
+                  Vui lòng xác nhận chi nhánh và tồn kho với nhân viên trước khi nhận hàng.
                 </div>
               )}
             </div>

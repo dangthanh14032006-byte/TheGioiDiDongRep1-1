@@ -94,11 +94,9 @@ export default function ProductCard({ product }: ProductCardProps) {
       {/* Đánh giá sao & bảo hành */}
       <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-gray-100">
         <div className="flex items-center gap-1">
-          <div className="flex text-yellow-400">
-            <Star className="w-3.5 h-3.5 fill-yellow-400" />
-          </div>
-          <span className="font-bold text-gray-700">{product.rating}</span>
-          <span className="text-gray-400">({product.reviewsCount})</span>
+          {product.reviewsCount > 0 ? <><div className="flex text-yellow-400"><Star className="w-3.5 h-3.5 fill-yellow-400" /></div>
+            <span className="font-bold text-gray-700">{product.rating.toFixed(1)}</span>
+            <span className="text-gray-400">({product.reviewsCount})</span></> : <span className="text-gray-400">Chưa có đánh giá</span>}
         </div>
         <span className="text-gray-400 text-[10px]">BH {product.warrantyMonths}T</span>
       </div>

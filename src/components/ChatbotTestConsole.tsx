@@ -3,14 +3,19 @@
 import Link from 'next/link';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { ALL_PROVINCES } from '@/data/provinces';
+import ChatAnswerExtras, { ChatCard, ChatComparison } from './ChatAnswerExtras';
+import ChatText from './ChatText';
+import { streamChat } from '@/lib/chat-stream-client';
 
 type Role = 'user' | 'model';
-type ChatEntry = { role: Role; content: string; intent?: string; actions?: { label: string; href: string }[]; status?: number; elapsed?: number };
+type ChatEntry = { role: Role; content: string; intent?: string; actions?: { label: string; href: string }[]; cards?: ChatCard[]; comparison?: ChatComparison; feedback?: 'up' | 'down'; status?: number; elapsed?: number };
 
 const CASES = [
   { name: 'Theo ngân sách', prompt: 'Tôi muốn mua sản phẩm giá không quá 500.000đ', note: 'Nói rõ khi không có hàng trong mức giá.' },
   { name: 'Tìm sản phẩm', prompt: 'iPhone 16 Pro Max giá bao nhiêu?', note: 'Tìm đúng mẫu và giá từ database.' },
   { name: 'So sánh', prompt: 'So sánh iPhone 16 Pro Max với Samsung Galaxy S24 Ultra', note: 'Hiển thị cả hai hãng và cấu hình.' },
+  { name: 'Tư vấn theo nhu cầu', prompt: 'Tư vấn điện thoại chụp ảnh dưới 30 triệu', note: 'Gợi ý mẫu theo camera và ngân sách.' },
+  { name: 'Phiên bản', prompt: 'iPhone 16 Pro Max có màu và dung lượng nào, giá từng bản?', note: 'Hiện giá theo từng màu, dung lượng.' },
   { name: 'Giá nhà bán lẻ', prompt: 'Giá iPhone 17 Pro Max 256GB tại TGDD ở Hồ Chí Minh bao nhiêu?', note: 'Chỉ dẫn giá công khai đã lưu kèm nguồn và thời điểm.' },
   { name: 'Tồn kho', prompt: 'iPhone 16 Pro Max còn hàng ở Hà Nội không?', note: 'Đếm IMEI theo mẫu máy và kho khu vực.' },
   { name: 'Chi nhánh', prompt: 'Có cửa hàng nào ở Hà Nội?', note: 'Địa chỉ, giờ mở cửa và số điện thoại đang lưu.' },
@@ -19,7 +24,7 @@ const CASES = [
   { name: 'Trả góp', prompt: 'Trả góp iPhone 16 Pro Max 12 tháng', note: 'Ước tính tiền gốc; chưa gồm lãi và phí.' },
   { name: 'Bảo hành IMEI', prompt: 'Bảo hành IMEI 358920114829102', note: 'Cần IMEI tồn tại trong database.' },
   { name: 'Tra cứu đơn', prompt: 'Tra cứu đơn hàng', note: 'Cần mã đơn và số điện thoại khớp nhau.' },
-  { name: 'Khiếu nại', prompt: 'Tôi muốn khiếu nại về đơn hàng', note: 'Gửi yêu cầu này sẽ tạo phiếu hỗ trợ trong database.' },
+  { name: 'Khiếu nại', prompt: 'Tôi muốn khiếu nại về đơn hàng', note: 'Chatbot sẽ hỏi thông tin liên hệ trước khi tạo phiếu.' },
 ];
 
 export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string }) {
@@ -30,10 +35,16 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
   const [productSlug, setProductSlug] = useState('');
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<ChatEntry[]>([]);
+  const [hydrated, setHydrated] = useState(false);
   const [pending, setPending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [history, pending]);
+  useEffect(() => {
+    try { const saved = JSON.parse(sessionStorage.getItem('kiki_test_history') || '[]'); if (Array.isArray(saved)) setHistory(saved.slice(-20)); } catch { /* Ignore invalid data. */ }
+    setHydrated(true);
+  }, []);
+  useEffect(() => { if (hydrated) sessionStorage.setItem('kiki_test_history', JSON.stringify(history.slice(-20))); }, [history, hydrated]);
 
   async function send(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -47,25 +58,21 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
     const timeout = setTimeout(() => controller.abort(), 25000);
     const started = performance.now();
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
+      let received = false;
+      await streamChat({
           message,
           history: previous.slice(-8).map((item) => ({ role: item.role, content: item.content.slice(0, 500) })),
           context: { region, city, currentPath: '/chatbot-test', ...(productSlug.trim() ? { productSlug: productSlug.trim() } : {}) },
-        }),
+      }, controller.signal, (partial, data) => {
+        const entry: ChatEntry = { role: 'model', content: partial, intent: String(data.intent || 'GENERAL'),
+          actions: Array.isArray(data.actions) ? data.actions as ChatEntry['actions'] : [],
+          cards: Array.isArray(data.cards) ? data.cards as ChatCard[] : [],
+          comparison: Array.isArray(data.comparison) ? data.comparison as ChatComparison : undefined,
+          status: 200, elapsed: Math.round(performance.now() - started) };
+        setHistory((items) => received ? items.map((item, index) => index === previous.length + 1 ? entry : item) : [...items, entry]);
+        received = true;
       });
-      const data = await response.json();
-      setHistory((items) => [...items, {
-        role: 'model',
-        content: response.ok ? String(data.reply || 'Không có câu trả lời.') : String(data.error || 'Lỗi không xác định.'),
-        intent: data.intent,
-        actions: Array.isArray(data.actions) ? data.actions : [],
-        status: response.status,
-        elapsed: Math.round(performance.now() - started),
-      }]);
+      if (!received) throw new Error('Không có câu trả lời.');
     } catch (error) {
       setHistory((items) => [...items, {
         role: 'model',
@@ -77,6 +84,15 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
       clearTimeout(timeout);
       setPending(false);
     }
+  }
+
+  async function sendFeedback(index: number, rating: 'up' | 'down') {
+    const question = history[index - 1]?.content || '';
+    const answer = history[index]?.content || '';
+    try {
+      const response = await fetch('/api/chat-feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rating, question: question.slice(0, 1000), answer: answer.slice(0, 2000) }) });
+      if (response.ok) setHistory((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, feedback: rating } : item));
+    } catch { /* Feedback is optional and does not interrupt chat. */ }
   }
 
   return (
@@ -127,11 +143,17 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
               {history.length === 0 && <p className="text-sm text-slate-500">Chọn một kịch bản bên trái hoặc nhập câu hỏi riêng để bắt đầu.</p>}
               {history.map((item, index) => <div key={index} className={`flex ${item.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[90%] rounded-xl p-3 text-sm ${item.role === 'user' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-900'}`}>
-                  <p className="whitespace-pre-line break-words">{item.content}</p>
+                  <p><ChatText text={item.content} /></p>
                   {item.role === 'model' && <div className="mt-3 pt-2 border-t border-slate-300 text-xs text-slate-500 flex flex-wrap gap-3">
                     <span>Intent: {item.intent || '—'}</span><span>HTTP: {item.status ?? '—'}</span><span>{item.elapsed ?? '—'} ms</span>
                   </div>}
-                  {item.actions?.length ? <div className="mt-2 flex flex-wrap gap-2">{item.actions.filter((action) => !action.href.startsWith('/') || websiteBase).map((action, actionIndex) => <Link key={actionIndex} href={actionHref(action.href)} className="rounded-md bg-yellow-400 px-2 py-1 text-xs font-semibold text-black">{action.label}</Link>)}</div> : null}
+                  {item.actions?.length ? <div className="mt-2 flex flex-wrap gap-2">{item.actions.map((action, actionIndex) => <Link key={actionIndex} href={actionHref(action.href)} className="rounded-md bg-yellow-400 px-2 py-1 text-xs font-semibold text-black">{action.label}</Link>)}</div> : null}
+                  {item.role === 'model' && <ChatAnswerExtras cards={item.cards} comparison={item.comparison} websiteBase={websiteBase || '/'} />}
+                  {item.role === 'model' && item.status === 200 && <div className="mt-2 flex gap-2 text-xs text-slate-500"><span>Hữu ích?</span>
+                    <button type="button" disabled={Boolean(item.feedback)} onClick={() => sendFeedback(index, 'up')} aria-label="Đánh giá hữu ích">👍</button>
+                    <button type="button" disabled={Boolean(item.feedback)} onClick={() => sendFeedback(index, 'down')} aria-label="Đánh giá chưa hữu ích">👎</button>
+                    {item.feedback && <span>Đã ghi nhận</span>}
+                  </div>}
                 </div>
               </div>)}
               {pending && <p className="text-sm text-slate-500">Chatbot đang trả lời…</p>}

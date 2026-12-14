@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { MOCK_PRODUCTS, TRENDING_KEYWORDS } from '@/data/mock-data';
 import { ALL_PROVINCES, TOP_CITIES } from '@/data/provinces';
+import { readCart } from '@/lib/chat-cart';
 
 export default function Header() {
   const router = useRouter();
@@ -36,6 +37,7 @@ export default function Header() {
   const [provinceSearch, setProvinceSearch] = useState('');
   const [customer, setCustomer] = useState<{ name: string; phone: string; points: number } | null>(null);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
   const [dbStatus, setDbStatus] = useState<{ connected: boolean; message: string }>({
     connected: false,
     message: 'Đang kiểm tra...',
@@ -54,6 +56,14 @@ export default function Header() {
         setCustomer(JSON.parse(savedCustomer));
       } catch {}
     }
+  }, []);
+
+  useEffect(() => {
+    const update = () => setCartCount(readCart().reduce((total, item) => total + item.quantity, 0));
+    update();
+    window.addEventListener('kiki-cart-updated', update);
+    window.addEventListener('storage', update);
+    return () => { window.removeEventListener('kiki-cart-updated', update); window.removeEventListener('storage', update); };
   }, []);
 
   // Kiểm tra kết nối Supabase PostgreSQL ngầm
@@ -117,7 +127,7 @@ export default function Header() {
     <header className="w-full sticky top-0 z-50 shadow-md">
       {/* Top Banner Khuyến mãi */}
       <div className="bg-[#e11b1e] text-white text-xs py-1 text-center font-medium flex items-center justify-center gap-2">
-        <span>🎉 THÁNG VÀNG CÔNG NGHỆ: SĂN DEAL SIÊU RẺ - TRẢ GÓP 0% - BẢO HÀNH ĐỔI MỚI 1 ĐỔI 1 TRONG 30 NGÀY!</span>
+        <span>Khám phá điện thoại, laptop, tablet và phụ kiện tại KikiMobile. Giá và ưu đãi được xác nhận khi đặt hàng.</span>
         <span className={`text-[10px] px-2 py-0.2 rounded-full font-bold flex items-center gap-1 ${
           dbStatus.connected ? 'bg-green-600' : 'bg-gray-700'
         }`}>
@@ -321,7 +331,7 @@ export default function Header() {
               <ShoppingCart className="w-4 h-4" />
               <span className="hidden sm:inline">Giỏ hàng</span>
               <span className="bg-[#d0021b] text-white text-[11px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                1
+                {cartCount}
               </span>
             </Link>
 
