@@ -137,7 +137,7 @@ export default function ChatbotWidget() {
       };
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
+      const timeout = setTimeout(() => controller.abort(), 35000);
       const botId = `bot-${crypto.randomUUID()}`;
       let received = false;
       let data: Record<string, unknown>;

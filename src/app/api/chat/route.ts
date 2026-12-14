@@ -275,6 +275,11 @@ async function rankedNamedProductIds(terms: string[], category: string | undefin
   const phrase = terms.join(' ');
   const termMatches = terms.map((term) => Prisma.sql`p.name ILIKE ${`%${term}%`}`);
   const termPredicate = Prisma.join(termMatches, comparisons ? ' OR ' : ' AND ');
+  const modelName = Prisma.sql`regexp_replace(regexp_replace(p.name, ' #[0-9]+$', ''), ' - Phiên bản [0-9]+$', '')`;
+  const modelTokens = terms.filter((term) => /\d/.test(term));
+  const modelPredicate = modelTokens.length
+    ? Prisma.sql`AND (${Prisma.join(modelTokens.map((term) => Prisma.sql`${modelName} ~* ${`(^|[^a-z0-9])${term}([^a-z0-9]|$)`}`), comparisons ? ' OR ' : ' AND ')})`
+    : Prisma.empty;
   const pricePredicate = budget?.direction === 'min'
     ? Prisma.sql`v."salePrice" >= ${budget.amount}`
     : Prisma.sql`v."salePrice" > 0 ${budget ? Prisma.sql`AND v."salePrice" <= ${budget.amount}` : Prisma.empty}
@@ -295,6 +300,7 @@ async function rankedNamedProductIds(terms: string[], category: string | undefin
         ${budget ? Prisma.empty : Prisma.sql`AND (p.name NOT LIKE '[Dữ liệu mẫu]%' OR p.name LIKE '%#1')`}
         ${category ? Prisma.sql`AND c.slug = ${category}` : Prisma.empty}
         ${brands.length ? Prisma.sql`AND b.slug IN (${Prisma.join(brands)})` : Prisma.empty}
+        ${modelPredicate}
         AND EXISTS (SELECT 1 FROM "ProductVariant" v WHERE v."productId" = p.id
           AND (v."isActive" OR NOT p."isActive") AND ${pricePredicate})
         AND ${fuzzy ? Prisma.sql`p.name % ${phrase}` : Prisma.sql`(( ${termPredicate} ) OR to_tsvector('simple', p.name) @@ plainto_tsquery('simple', ${phrase}))`}
