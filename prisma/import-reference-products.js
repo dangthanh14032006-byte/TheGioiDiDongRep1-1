@@ -26,13 +26,20 @@ async function main() {
   if (keys.size !== rows.length) throw new Error('Trùng modelKey trong file nhập.');
   const db = new PrismaClient();
   try {
-    for (const row of rows) {
-      const { checkedAt, ...data } = row;
-      await db.referenceProduct.upsert({ where: { modelKey: row.modelKey },
-        create: { ...data, checkedAt: new Date(checkedAt) },
-        update: { ...data, checkedAt: new Date(checkedAt), isActive: true } });
+    let created = 0;
+    let refreshed = 0;
+    for (let offset = 0; offset < rows.length; offset += 500) {
+      const batch = rows.slice(offset, offset + 500);
+      const existing = new Set((await db.referenceProduct.findMany({ where: { modelKey: { in: batch.map((row) => row.modelKey) } }, select: { modelKey: true } })).map((row) => row.modelKey));
+      const prepared = batch.map(({ checkedAt, ...data }) => ({ ...data, checkedAt: new Date(checkedAt), isActive: true }));
+      const fresh = prepared.filter((row) => !existing.has(row.modelKey));
+      if (fresh.length) created += (await db.referenceProduct.createMany({ data: fresh, skipDuplicates: true })).count;
+      for (const row of prepared.filter((item) => existing.has(item.modelKey))) {
+        await db.referenceProduct.update({ where: { modelKey: row.modelKey }, data: row });
+        refreshed++;
+      }
     }
-    console.log(JSON.stringify({ imported: rows.length, uniqueModels: keys.size }));
+    console.log(JSON.stringify({ imported: rows.length, uniqueModels: keys.size, created, refreshed }));
   } finally { await db.$disconnect(); }
 }
 
