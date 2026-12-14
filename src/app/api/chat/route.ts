@@ -395,6 +395,8 @@ function money(value: number | { toString(): string }) {
 
 async function demoReply(message: string) {
   const normalized = normalize(message);
+  const category = categoryFrom(message);
+  const budget = budgetFrom(message);
   if (/^(xin chao|chao|hello|hi|hey)[!.?\s]*$/.test(normalized)) {
     return { reply: '[DỮ LIỆU MÔ PHỎNG — KHÔNG PHẢI HÀNG BÁN THẬT]\nDạ, mình có thể thử tra sản phẩm DT00001, chi nhánh CH063, gói trả góp TG12 hoặc đơn hàng DH00001 từ file Word. Anh/Chị muốn kiểm tra mục nào?', intent: 'GENERAL', actions: [] };
   }
@@ -405,13 +407,22 @@ async function demoReply(message: string) {
   let kind = 'product';
   let code = productCode;
   if (orderCode || /don hang|ma don/.test(normalized)) { kind = 'order'; code = orderCode; }
-  else if (planCode || /lai suat|phi ho so|goi tra gop/.test(normalized)) { kind = 'installment'; code = planCode; }
+  else if (planCode || /lai suat|phi ho so|goi tra gop/.test(normalized) || (/tra gop/.test(normalized) && !category && !productCode)) { kind = 'installment'; code = planCode; }
   else if (branchCode || /chi nhanh|cua hang/.test(normalized)) { kind = 'branch'; code = branchCode; }
   else if (/chinh sach|doi tra|giao hang|bao hanh/.test(normalized)) { kind = 'policy'; code = undefined; }
-  const records = code ? await prisma.demoRecord.findMany({ where: { sourceKey: `demo-docx:${kind}:${code}` }, take: 1 })
-    : kind === 'product' ? await prisma.demoRecord.findMany({ where: { kind, AND: termsFrom(message).map((term) => ({ name: { contains: term, mode: 'insensitive' as const } })) }, take: 3 })
+  let records = code ? await prisma.demoRecord.findMany({ where: { sourceKey: `demo-docx:${kind}:${code}` }, take: 1 })
+    : kind === 'product' ? await prisma.demoRecord.findMany({ where: { kind, ...(category ? { categorySlug: category } : {}), AND: termsFrom(message).map((term) => ({ name: { contains: term, mode: 'insensitive' as const } })) }, take: 300 })
     : await prisma.demoRecord.findMany({ where: { kind }, take: kind === 'policy' ? 9 : 6 });
-  if (!records.length) return { reply: '[DỮ LIỆU MÔ PHỎNG] Chưa tìm thấy mã hoặc tên trong tệp thử nghiệm. Hãy thử DT00001, CH063, TG12 hoặc DH00001.', intent: 'GENERAL', actions: [] };
+  if (kind === 'product' && !code) {
+    if (!records.length && category) records = await prisma.demoRecord.findMany({ where: { kind, categorySlug: category }, take: 300 });
+    if (budget) records = records.filter((record) => {
+      const price = Number((record.payload as Record<string, string>)['Giá (đ)']?.replace(/[^\d]/g, ''));
+      return Number.isFinite(price) && price >= (budget.min || (budget.direction === 'min' ? budget.amount : 0)) && price <= (budget.direction === 'min' ? Number.MAX_SAFE_INTEGER : budget.amount);
+    });
+    const exact = records.filter((record) => normalized.includes(normalize(record.name)));
+    records = (exact.length ? exact : records).slice(0, 3);
+  }
+  if (!records.length) return null;
   const lines = records.map((record) => {
     const fields = record.payload as Record<string, string>;
     if (kind === 'product') return `${fields['Mã SP']} — ${fields['Tên sản phẩm']}, ${fields['Cấu hình, màu']}. Giá mẫu: ${fields['Giá (đ)']}đ; tồn mẫu: ${fields['Tồn']} tại ${fields['Mã CH']}; góp 12 tháng mẫu: ${fields['Góp 12T (đ/tháng)']}đ/tháng.`;
@@ -643,8 +654,9 @@ export async function POST(req: NextRequest) {
   if (/(icloud|apple id)/.test(m) && /(mat khau|password|dang nhap)/.test(m)) {
     return NextResponse.json({ reply: 'Việc đặt lại mật khẩu iCloud hoặc Apple ID cần thực hiện qua kênh hỗ trợ chính thức của Apple. KikiMobile không xem hoặc đặt lại mật khẩu tài khoản của Anh/Chị. Nếu cần hỗ trợ sử dụng thiết bị đã mua, Anh/Chị có thể nêu tên máy và vấn đề gặp phải.', intent: 'GENERAL', actions: [] });
   }
-  if (context?.demoMode) {
-    try { return NextResponse.json(await demoReply(message)); }
+  const asksDemoCode = /\b(?:DT|LT|TB|PK|SW)\d{5}\b|\bCH\d{3}\b|\bTG(?:03|06|09|12|18|24)\b|\bDH\d{5}\b/i.test(message);
+  if (context?.demoMode || asksDemoCode || /du lieu mau|mo phong|file word/.test(m)) {
+    try { const result = await demoReply(message); if (result) return NextResponse.json(result); }
     catch { return NextResponse.json({ reply: '[DỮ LIỆU MÔ PHỎNG] Chưa đọc được dữ liệu thử nghiệm. Vui lòng thử lại.', intent: 'GENERAL', actions: [] }); }
   }
   const priorComplaint = (history || []).slice().reverse().find((entry) => entry.role === 'user' && classify(entry.content) === 'COMPLAINT');
@@ -671,6 +683,8 @@ export async function POST(req: NextRequest) {
       actions: [{ label: 'Mở giỏ hàng', href: '/gio-hang', type: 'primary' }] });
     }
     if (intent === 'SERVICE') {
+      const samplePolicy = await demoReply(message);
+      if (samplePolicy) return NextResponse.json(samplePolicy);
       const topic = /thanh toan|cod/.test(m) ? 'thanh toán' : 'giao hàng';
       return NextResponse.json({ reply: `Mình chưa có chính sách ${topic} chi tiết đã xác minh trong dữ liệu. Anh/Chị có thể xem thông tin trên website hoặc cho biết tỉnh/thành và sản phẩm để nhân viên tư vấn điều kiện cụ thể.`, intent, actions: [{ label: 'Xem giỏ hàng', href: '/gio-hang' }] });
     }
@@ -698,6 +712,8 @@ export async function POST(req: NextRequest) {
     }
     if (intent === 'WARRANTY') {
       if (/(doi tra|thu cu|sua chua)/.test(m) && !/\b\d{15}\b/.test(message)) {
+        const samplePolicy = await demoReply(`chính sách ${message}`);
+        if (samplePolicy) return NextResponse.json(samplePolicy);
         return NextResponse.json({ reply: 'Mình chưa có quy định đổi trả, thu cũ hoặc sửa chữa chi tiết trong dữ liệu để xác nhận điều kiện cụ thể. Anh/Chị vui lòng liên hệ cửa hàng; nếu hỏi bảo hành máy đã mua, có thể gửi IMEI 15 chữ số để tra cứu trạng thái đang lưu.', intent, actions: [{ label: 'Tra cứu bảo hành', href: '/tra-cuu' }] });
       }
       const imei = message.match(/\b\d{15}\b/)?.[0];
@@ -730,6 +746,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ reply: 'KikiMobile có điện thoại, laptop, tablet, phụ kiện và smartwatch. Mình có thể tìm giá theo ngân sách, so sánh, kiểm tra tồn kho, đánh giá, ưu đãi, trả góp, bảo hành IMEI và đơn hàng. Anh/Chị muốn hỏi gì?', intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
     }
     const data = await retrieve(queryMessage, context, intent);
+    if (!data.products.length && (data.terms.length || categoryFrom(message)) && !['ORDER', 'WARRANTY', 'COMPLAINT', 'SERVICE'].includes(intent)) {
+      const sample = await demoReply(message);
+      if (sample) return NextResponse.json(sample);
+    }
     if ((intent === 'RECOMMEND' && data.products.length < 3) || (!data.products.length && data.terms.length && ['SPECS', 'GENERAL', 'COMPARE'].includes(intent))) {
       const references = await prisma.referenceProduct.findMany({
         where: { isActive: true,
