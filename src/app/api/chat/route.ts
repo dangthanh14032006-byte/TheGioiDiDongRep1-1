@@ -237,7 +237,8 @@ function needScore(product: { specs: Prisma.JsonValue; highlights: string[] }, n
 }
 
 function variantMatches(variant: { storage: string; colorName: string }, message: string) {
-  const m = normalize(message);
+  const normalized = normalize(message);
+  const m = normalized.replace(budgetFrom(message)?.phrase || '\u0000', '');
   const storage = m.match(/\b\d+\s*(?:gb|tb)\b/)?.[0].replace(/\s+/g, '');
   if (storage && normalize(variant.storage).replace(/\s+/g, '') !== storage) return false;
   const color = m.match(/\b(den|trang|xanh|do|vang|hong|tim|bac|xam|sa mac|tu nhien)\b/)?.[0];
@@ -403,7 +404,8 @@ function comparisonLine(product: CatalogProduct) {
 
 function variantPriceLines(product: CatalogProduct, message: string) {
   const matched = product.variants.filter((variant) => variantMatches(variant, message));
-  if (!matched.length && /\b\d+\s*(?:gb|tb)\b|\b(?:den|trang|xanh|do|vang|hong|tim|bac|xam|sa mac|tu nhien)\b/.test(normalize(message)))
+  const withoutBudget = normalize(message).replace(budgetFrom(message)?.phrase || '\u0000', '');
+  if (!matched.length && /\b\d+\s*(?:gb|tb)\b|\b(?:den|trang|xanh|do|vang|hong|tim|bac|xam|sa mac|tu nhien)\b/.test(withoutBudget))
     return '  • Chưa có phiên bản màu hoặc dung lượng bạn hỏi trong dữ liệu đang lưu.';
   const variants = matched.length ? matched : product.variants;
   return variants.slice(0, 12).map((variant) => `  • ${variant.storage}, ${variant.colorName}: ${money(variant.salePrice)}`).join('\n')
