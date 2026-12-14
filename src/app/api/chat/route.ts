@@ -395,6 +395,9 @@ function money(value: number | { toString(): string }) {
 
 async function demoReply(message: string) {
   const normalized = normalize(message);
+  if (/^(xin chao|chao|hello|hi|hey)[!.?\s]*$/.test(normalized)) {
+    return { reply: '[DỮ LIỆU MÔ PHỎNG — KHÔNG PHẢI HÀNG BÁN THẬT]\nDạ, mình có thể thử tra sản phẩm DT00001, chi nhánh CH063, gói trả góp TG12 hoặc đơn hàng DH00001 từ file Word. Anh/Chị muốn kiểm tra mục nào?', intent: 'GENERAL', actions: [] };
+  }
   const orderCode = message.toUpperCase().match(/\bDH\d{5}\b/)?.[0];
   const productCode = message.toUpperCase().match(/\b(?:DT|LT|TB|PK|SW)\d{5}\b/)?.[0];
   const branchCode = message.toUpperCase().match(/\bCH\d{3}\b/)?.[0];
