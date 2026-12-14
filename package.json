@@ -14,6 +14,7 @@
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "db:optimize:catalog": "node prisma/optimize-catalog-indexes.cjs",
+    "db:import:simulated": "node prisma/import-simulated-product-export.cjs",
     "db:seed": "node prisma/seed.js",
     "db:seed:50k": "node prisma/seed-50k-products.js",
     "db:seed:categories": "node prisma/seed-20k-each-category.js",

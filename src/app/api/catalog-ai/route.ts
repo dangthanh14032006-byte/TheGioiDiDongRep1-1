@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
         simulated: !product.isActive || product.name.startsWith('[Dữ liệu mẫu]') || product.id.startsWith('tgdd-prod-'),
         price: product.variants[0] ? Number(product.variants[0].salePrice) : null,
         variant: product.variants[0] ? `${product.variants[0].storage}, ${product.variants[0].colorName}` : null,
-        stock: product.variants[0]?.stockQuantity ?? null,
+        stock: product.id.startsWith('import-5000-') ? null : product.variants[0]?.stockQuantity ?? null,
       })) }, { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' } });
   } catch (error) {
     console.error('Catalog query failed:', error instanceof Error ? error.message : error);
