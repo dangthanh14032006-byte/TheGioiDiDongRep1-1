@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Kiểm thử Chatbot AI KikiMobile',
-  description: 'Ứng dụng kiểm thử chatbot độc lập với website bán hàng.',
+  title: 'Chatbot AI KikiMobile',
+  description: 'Chatbot tư vấn sản phẩm mô phỏng cho đồ án KikiMobile.',
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

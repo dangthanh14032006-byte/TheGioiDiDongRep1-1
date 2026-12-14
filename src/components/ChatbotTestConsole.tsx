@@ -131,7 +131,7 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
             <label className="block text-sm font-medium mb-2" htmlFor="test-slug">Slug sản phẩm đang xem (tùy chọn)</label>
             <input id="test-slug" value={productSlug} onChange={(e) => setProductSlug(e.target.value)} placeholder="iphone-16-pro-max" className="w-full rounded-lg border border-slate-300 px-3 py-2 mb-4" />
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold">Kịch bản thử</h2>
+              <h2 className="font-bold">Câu hỏi gợi ý</h2>
               <button type="button" onClick={() => setHistory([])} disabled={pending} className="text-sm text-blue-700 hover:underline disabled:opacity-50">Xóa hội thoại</button>
             </div>
             <div className="space-y-2">
@@ -145,7 +145,7 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
 
           <section className="rounded-xl border border-slate-200 bg-white flex flex-col min-h-[680px]">
             <div className="border-b border-slate-200 p-4 flex items-center justify-between">
-              <div><h2 className="font-bold">Hội thoại thử nghiệm</h2><p className="text-xs text-slate-500">Hiển thị intent, HTTP status và thời gian phản hồi.</p></div>
+              <div><h2 className="font-bold">Hội thoại tư vấn</h2><p className="text-xs text-slate-500">Hiển thị intent, HTTP status và thời gian phản hồi.</p></div>
               <span className={`text-xs rounded-full px-3 py-1 ${pending ? 'bg-yellow-100 text-yellow-900' : 'bg-green-100 text-green-800'}`}>{pending ? 'Đang xử lý' : 'Sẵn sàng'}</span>
             </div>
             <div className="flex-1 p-4 space-y-4 overflow-y-auto max-h-[650px]">
@@ -169,7 +169,7 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
               <div ref={endRef} />
             </div>
             <form onSubmit={send} className="border-t border-slate-200 p-4 flex gap-2">
-              <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} aria-label="Câu hỏi thử chatbot" placeholder="Nhập câu hỏi để kiểm thử..." className="flex-1 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} aria-label="Câu hỏi cho chatbot" placeholder="Hỏi về sản phẩm, giá, trả góp, giao hàng..." className="flex-1 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               <button type="submit" disabled={pending || !input.trim()} className="rounded-lg bg-yellow-400 px-5 py-2 font-bold disabled:opacity-50">Gửi</button>
             </form>
           </section>
