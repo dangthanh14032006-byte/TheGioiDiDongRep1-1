@@ -129,7 +129,7 @@ export default function ChatbotWidget() {
       // 8. Thu thập ngữ cảnh ngầm (trang đang xem, sản phẩm đang xem, khu vực)
       const productMatch = pathname?.match(/^\/dien-thoai\/([^/]+)$/);
       const contextPayload = {
-        currentPath: pathname || '/',
+        currentPath: `${window.location.pathname}${window.location.search}`.slice(0, 150),
         productSlug: productMatch ? productMatch[1] : undefined,
         region,
         city: localStorage.getItem('tgdd_selected_province') || undefined,

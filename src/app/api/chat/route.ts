@@ -52,9 +52,10 @@ function classify(message: string): Intent {
   if (/(khuyen mai|uu dai|giam gia|voucher|ma giam)/.test(m)) return 'PROMOTION';
   if (/so sanh/.test(m)) return 'COMPARE';
   if (/mau nao|mau gi|nhung mau|co mau/.test(m)) return 'PRICE';
+  if (/(nen mua|tu van|goi y|phu hop|choi game|chup anh|pin trau|nguoi lon tuoi|bo me|ong ba|sinh vien|ngon bo re|man to|de dung|hoc tap|van phong)/.test(m)
+    && !/gia bao nhieu|bao nhieu tien|bao tien/.test(m)) return 'RECOMMEND';
   if (/\b(gia|bao tien)\b|bao nhieu tien/.test(m) && !/thong so|cau hinh|pin bao nhieu|sac bao nhieu|ram bao nhieu/.test(m)) return 'PRICE';
   if (/(thong so|cau hinh|man hinh|kich thuoc man|sac nhanh|cong suat sac|sac bao nhieu|sac may w|pin bao nhieu|dung luong pin|chip gi|ram bao nhieu|camera bao nhieu)/.test(m)) return 'SPECS';
-  if (/(nen mua|tu van|goi y|phu hop|choi game|chup anh|pin trau|nguoi lon tuoi|bo me|ong ba|sinh vien|ngon bo re|man to|de dung|hoc tap|van phong)/.test(m)) return 'RECOMMEND';
   if (budgetFrom(message) || /\b(gia|bao nhieu|bao tien|muc gia|mau nao|dung luong|phien ban)\b/.test(m)) return 'PRICE';
   return 'GENERAL';
 }
@@ -136,8 +137,6 @@ function categoryFrom(message: string) {
   if (/dien thoai|iphone|galaxy|redmi|reno/.test(m)) return 'dien-thoai';
   if (/phu kien|tai nghe|sac|cap sac|pin du phong|chuot|ban phim/.test(m)) return 'phu-kien';
   if (/smartwatch|dong ho|watch/.test(m)) return 'smartwatch';
-  if (/bo me|ong ba|sinh vien/.test(m)) return 'dien-thoai';
-  if (/\bmay\b/.test(m)) return 'dien-thoai';
   return undefined;
 }
 
@@ -197,7 +196,7 @@ function termsFrom(message: string) {
 
 type Need = 'camera' | 'gaming' | 'battery' | 'senior' | 'office';
 function needsFrom(message: string): Need[] {
-  const m = normalize(message);
+  const m = normalize(message).replace(/khong\s+(?:can\s+)?(?:choi\s+game|gaming)/g, '');
   return (Object.entries({
     camera: /chup anh|camera|quay video/,
     gaming: /choi game|gaming|hieu nang/,
@@ -205,6 +204,14 @@ function needsFrom(message: string): Need[] {
     senior: /nguoi lon tuoi|nguoi gia|bo me|ong ba|de su dung|de dung|man to/,
     office: /van phong|hoc tap|lam viec|sinh vien/,
   }) as [Need, RegExp][]).filter(([, pattern]) => pattern.test(m)).map(([need]) => need);
+}
+
+function avoidsGaming(message: string) {
+  return /khong\s+(?:can\s+)?(?:choi\s+game|gaming)|khong\s+co\s+nhu\s+cau\s+choi\s+game/.test(normalize(message));
+}
+
+function prefersLowPrice(message: string) {
+  return /gia\s+(?:thanh\s+)?toi\s+uu|gia\s+re|re\s+nhat|tiet\s+kiem|hop\s+tui\s+tien|gia\s+thap/.test(normalize(message));
 }
 
 async function geminiIntent(message: string): Promise<Intent | null> {
@@ -334,7 +341,8 @@ async function rankedNamedProductIds(terms: string[], category: string | undefin
 }
 
 async function retrieve(message: string, context: z.infer<typeof inputSchema>['context'], intent: Intent, offset = 0) {
-  const category = categoryFrom(message) || (intent === 'RECOMMEND' ? 'dien-thoai' : undefined);
+  const pageCategory = context?.currentPath?.match(/[?&]category=(dien-thoai|laptop|tablet|phu-kien|smartwatch)(?:&|$)/)?.[1];
+  const category = categoryFrom(message) || (intent === 'RECOMMEND' ? pageCategory || 'dien-thoai' : undefined);
   const brands = brandsFrom(message);
   const budget = budgetFrom(message);
   const requestedStorage = normalize(message).match(/\b\d+\s*(?:gb|tb)\b/)?.[0].replace(/\s+/g, '');
@@ -345,10 +353,8 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
   const searchable = withoutBudget.replace(/\b(?:6|9|12|18|24)\s*thang\b/g, '').replace(/\b(?:0|10|20|30|40|50)\s*%\s*(?:tra truoc|dat coc)/g, '')
     .replace(/\b\d+\s*(?:gb|tb)\b/g, '').replace(/(?:mau\s+)?(?:titan\s+)?(?:sa mac|tu nhien|den|trang|xanh|do|vang|hong|tim|bac|xam)\b/g, '')
     .replace(/\b(?:pin|sac|man hinh|ram|chip|camera|thong so|cau hinh|bao nhieu|nhanh)\b/g, '');
-  const terms = intent === 'RECOMMEND'
-    ? termsFrom(searchable.replace(/chup anh|choi game|pin trau|pin lau|sac du phong|pin du phong|nguoi lon tuoi|nguoi gia|de su dung|hoc tap|van phong|lam viec|hieu nang|quay video|thoi luong pin/g, ''))
-      .filter((term) => !['camera', 'gaming', 'video', 'battery', 'screen', 'inch', 'dep', 'ngon', 'tot', 'ben', 'tieu', 'chi', 'bo', 'me', 'ong', 'ba', 'sinh', 'de', 'dung', 'man', 'to', 're'].includes(term))
-    : termsFrom(searchable);
+  const explicitModel = normalize(searchable).match(/\b(?:iphone|galaxy|redmi|reno|macbook|inspiron|thinkpad|vivobook|ideapad|tuf)\s+(?:(?:air|pro|max|ultra|note|gaming)\s+){0,2}[a-z]?\d+[a-z0-9]*/)?.[0];
+  const terms = intent === 'RECOMMEND' ? explicitModel ? termsFrom(explicitModel) : [] : termsFrom(searchable);
   const wantsDemo = /du lieu mau|kiki-demo-|tgdd-|import-5000-/.test(normalize(message)) || /#\s*\d+/.test(message)
     || /^(kiki-demo-|tgdd-|import-5000-)/.test(context?.productSlug || '');
   const region = regionFrom(message, context?.region, city?.name || context?.city);
@@ -424,7 +430,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
       where: { salePrice: priceFilter, product: { id: { startsWith: 'import-5000-' },
         ...(category ? { category: { slug: category } } : {}),
         ...(brands.length ? { brand: { slug: { in: brands } } } : {}) } },
-      orderBy: { salePrice: intent === 'RECOMMEND' ? 'desc' : 'asc' },
+      orderBy: { salePrice: intent === 'RECOMMEND' && !prefersLowPrice(message) ? 'desc' : 'asc' },
       skip: offset, take: 160, select: { productId: true },
     });
     const uploadedIds = Array.from(new Set(uploadedRows.map((row) => row.productId))).slice(0, 60);
@@ -439,6 +445,9 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
     products = Array.from(new Map([...products, ...generated].map((product) => [product.id, product])).values());
   }
   const normalized = normalize(message);
+  if (intent === 'RECOMMEND' && avoidsGaming(message)) {
+    products = products.filter((product) => !/gaming|tuf|rog|legion|nitro|victus|omen|rtx|geforce/.test(normalize(`${product.name} ${product.highlights.join(' ')}`)));
+  }
   if (intent === 'RECOMMEND' && /sac du phong|pin du phong/.test(normalized)) {
     products = products.filter((product) => /pin sac du phong|pin du phong|power bank|powerbank/.test(normalize(product.name)));
   }
@@ -461,7 +470,9 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
       + (normalized.includes(normalize(p.name)) ? 10 : 0) + (p.isFeatured ? 1 : 0);
     return score(b) - score(a);
   });
-  if (intent === 'RECOMMEND' && needs.length && !namedRanked) products.sort((a, b) => sourceRank(a) - sourceRank(b) || needScore(b, needs) - needScore(a, needs));
+  if (intent === 'RECOMMEND' && !namedRanked) products.sort((a, b) => sourceRank(a) - sourceRank(b)
+    || needScore(b, needs) - needScore(a, needs)
+    || (prefersLowPrice(message) ? Number(a.variants[0]?.salePrice || 0) - Number(b.variants[0]?.salePrice || 0) : 0));
   const seenModels = new Set<string>();
   products = products.filter((product) => {
     const key = isGenerated(product) ? normalize(product.name.replace(/\s+#\d+$/, '').replace(/\s+-\s+Phiên bản\s+\d+$/, '')) : product.id;
@@ -633,6 +644,7 @@ function groundedReply(intent: Intent, data: Retrieved, message: string): string
   }
   if (intent === 'WARRANTY') return 'Anh/Chị có thể tra cứu bảo hành theo IMEI tại trang Tra cứu. Gửi mã IMEI 15 chữ số nếu muốn mình kiểm tra trạng thái đang lưu.';
   if (!data.products.length) {
+    if (intent === 'RECOMMEND') return `Dạ, mình chưa tìm được ${data.category === 'laptop' ? 'laptop' : 'sản phẩm'} khớp các điều kiện Anh/Chị nêu trong dữ liệu hiện có. Anh/Chị cho mình biết mức ngân sách tối đa để mình tìm lựa chọn gần nhất nhé.`;
     if (data.budget) {
       const direction = data.budget.direction === 'min' ? 'từ' : data.budget.direction === 'range' ? `từ ${money(data.budget.min)} đến` : 'không quá';
       const nearest = data.nearest?.variants[0];
@@ -653,9 +665,14 @@ function groundedReply(intent: Intent, data: Retrieved, message: string): string
     const range = data.budget ? data.budget.direction === 'range' ? `${money(data.budget.min)}–${money(data.budget.amount)}` : `không quá ${money(data.budget.amount)}` : '';
     const matching = data.needs.length ? data.products.filter((product) => needScore(product, data.needs) > 0) : data.products;
     if (data.needs.length && !matching.length) return `Dạ, mình tìm được mẫu trong mức ${range || 'giá đang lưu'}, nhưng dữ liệu chưa có thông số để xác nhận đúng nhu cầu Anh/Chị nêu. Mình chưa muốn gợi ý sai; Anh/Chị có thể xem giá tham khảo, còn cấu hình cần được bổ sung trước khi chọn máy.`;
-    const picks = matching.slice(0, 3);
+    const lowPrice = prefersLowPrice(message);
+    const firstPrice = Number(matching[0]?.variants[0]?.salePrice || 0);
+    const picks = (lowPrice && !data.budget && firstPrice
+      ? matching.filter((product) => Number(product.variants[0]?.salePrice || Infinity) <= firstPrice * 1.25)
+      : matching).slice(0, 3);
     const note = picks.some(isGenerated) ? '\nGiá của mẫu có nhãn dữ liệu mẫu là số liệu mô phỏng; chưa có xác nhận tồn kho.' : '';
-    const next = data.needs.length ? 'Anh/Chị muốn xem kỹ mẫu nào?' : 'Anh/Chị ưu tiên pin, camera hay hiệu năng để mình chọn sát hơn?';
+    const next = lowPrice && !data.budget ? 'Anh/Chị có ngân sách tối đa cụ thể để mình lọc sát giá hơn không?'
+      : data.needs.length ? 'Anh/Chị muốn xem kỹ mẫu nào?' : 'Anh/Chị ưu tiên pin, camera hay hiệu năng để mình chọn sát hơn?';
     return `Dạ, ${range ? `với ngân sách ${range}, ` : ''}mình gợi ý ${picks.length} mẫu:\n${picks.map((product) => recommendationLine(product, data.needs)).join('\n')}${note}\n${next}`;
   }
   if (intent === 'PRICE') {
