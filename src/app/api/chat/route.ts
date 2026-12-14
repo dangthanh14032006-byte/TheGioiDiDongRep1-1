@@ -759,7 +759,9 @@ export async function POST(req: NextRequest) {
       } catch { /* Logging must not block customer answers. */ }
     }
     const advice = await optionalAiAdvice(message, history, data, intent);
-    return NextResponse.json({ reply: advice ? `${factual}\n\nGợi ý thêm: ${advice}` : factual, intent, actions: actionsFor(intent, data), ...visualData(intent, data, queryMessage) });
+    return NextResponse.json({ reply: advice ? `${factual}\n\nGợi ý thêm: ${advice}` : factual, intent, actions: actionsFor(intent, data),
+      ai: { configured: Boolean(process.env.GEMINI_API_KEY), used: Boolean(advice || aiClassified), model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' },
+      ...visualData(intent, data, queryMessage) });
   } catch (error) {
     console.error('Chat API error:', error instanceof Error ? error.message : error);
     return NextResponse.json({ reply: 'Dạ, mình chưa truy cập được dữ liệu sản phẩm lúc này nên chưa thể xác nhận giá, tồn kho hoặc thông số. Anh/Chị vui lòng thử lại sau hoặc xem danh mục sản phẩm.', intent: 'GENERAL', actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
