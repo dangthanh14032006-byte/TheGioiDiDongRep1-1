@@ -26,6 +26,13 @@ const CASES = [
   { name: 'Tra cứu đơn', prompt: 'Tra cứu đơn hàng', note: 'Cần mã đơn và số điện thoại khớp nhau.' },
   { name: 'Khiếu nại', prompt: 'Tôi muốn khiếu nại về đơn hàng', note: 'Chatbot sẽ hỏi thông tin liên hệ trước khi tạo phiếu.' },
 ];
+const DEMO_CASES = [
+  { name: 'Sản phẩm mẫu', prompt: 'Giá và tồn DT00001?', note: 'Giá, cấu hình và tồn mô phỏng.' },
+  { name: 'Chi nhánh mẫu', prompt: 'Chi nhánh CH063 ở đâu?', note: 'Chi nhánh mô phỏng trong file Word.' },
+  { name: 'Gói trả góp mẫu', prompt: 'Gói TG12 có lãi và phí thế nào?', note: 'Điều kiện trả góp mô phỏng.' },
+  { name: 'Đơn hàng mẫu', prompt: 'Đơn hàng DH00001 thế nào?', note: 'Đơn hàng mô phỏng trong file Word.' },
+  { name: 'Chính sách mẫu', prompt: 'Chính sách giao hàng?', note: 'Chính sách bốn chuỗi cửa hàng giả lập.' },
+];
 
 export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string }) {
   const websiteBase = websiteHref?.replace(/\/$/, '');
@@ -33,6 +40,7 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
   const [region, setRegion] = useState<'MIEN_BAC' | 'MIEN_TRUNG' | 'MIEN_NAM'>('MIEN_NAM');
   const [city, setCity] = useState('Hồ Chí Minh');
   const [productSlug, setProductSlug] = useState('');
+  const [demoMode, setDemoMode] = useState(false);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<ChatEntry[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -62,7 +70,7 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
       await streamChat({
           message,
           history: previous.slice(-8).map((item) => ({ role: item.role, content: item.content.slice(0, 500) })),
-          context: { region, city, currentPath: '/chatbot-test', ...(productSlug.trim() ? { productSlug: productSlug.trim() } : {}) },
+          context: { region, city, currentPath: '/chatbot-test', demoMode, ...(productSlug.trim() ? { productSlug: productSlug.trim() } : {}) },
       }, controller.signal, (partial, data) => {
         const entry: ChatEntry = { role: 'model', content: partial, intent: String(data.intent || 'GENERAL'),
           actions: Array.isArray(data.actions) ? data.actions as ChatEntry['actions'] : [],
@@ -121,12 +129,13 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
             </select>
             <label className="block text-sm font-medium mb-2" htmlFor="test-slug">Slug sản phẩm đang xem (tùy chọn)</label>
             <input id="test-slug" value={productSlug} onChange={(e) => setProductSlug(e.target.value)} placeholder="iphone-16-pro-max" className="w-full rounded-lg border border-slate-300 px-3 py-2 mb-4" />
+            <label className="mb-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm"><input type="checkbox" checked={demoMode} onChange={(e) => { setDemoMode(e.target.checked); setHistory([]); }} className="mt-1" /><span><strong>Thử dữ liệu giả lập trong file Word</strong><br />Giá, tồn kho, đơn hàng và chính sách ở chế độ này không áp dụng cho khách mua thật.</span></label>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold">Kịch bản thử</h2>
               <button type="button" onClick={() => setHistory([])} disabled={pending} className="text-sm text-blue-700 hover:underline disabled:opacity-50">Xóa hội thoại</button>
             </div>
             <div className="space-y-2">
-              {CASES.map((item) => <button key={item.name} type="button" onClick={() => setInput(item.prompt)} className="w-full text-left rounded-lg border border-slate-200 p-3 hover:border-yellow-500 hover:bg-yellow-50">
+              {(demoMode ? DEMO_CASES : CASES).map((item) => <button key={item.name} type="button" onClick={() => setInput(item.prompt)} className="w-full text-left rounded-lg border border-slate-200 p-3 hover:border-yellow-500 hover:bg-yellow-50">
                 <span className="block text-sm font-semibold">{item.name}</span>
                 <span className="block text-xs text-slate-600 mt-1">{item.note}</span>
               </button>)}

@@ -22,6 +22,7 @@ const inputSchema = z.object({
     currentPath: z.string().max(150).optional(),
     cartCount: z.number().int().min(0).max(999).optional(),
     cartItems: z.array(z.object({ name: z.string().max(160), variant: z.string().max(100), quantity: z.number().int().min(1).max(99), price: z.number().min(0).max(500000000) })).max(30).optional(),
+    demoMode: z.boolean().optional(),
   }).optional(),
 });
 
@@ -392,6 +393,36 @@ function money(value: number | { toString(): string }) {
   return `${Number(value).toLocaleString('vi-VN')}₫`;
 }
 
+async function demoReply(message: string) {
+  const normalized = normalize(message);
+  const orderCode = message.toUpperCase().match(/\bDH\d{5}\b/)?.[0];
+  const productCode = message.toUpperCase().match(/\b(?:DT|LT|TB|PK|SW)\d{5}\b/)?.[0];
+  const branchCode = message.toUpperCase().match(/\bCH\d{3}\b/)?.[0];
+  const planCode = message.toUpperCase().match(/\bTG(?:03|06|09|12|18|24)\b/)?.[0];
+  let kind = 'product';
+  let code = productCode;
+  if (orderCode || /don hang|ma don/.test(normalized)) { kind = 'order'; code = orderCode; }
+  else if (planCode || /lai suat|phi ho so|goi tra gop/.test(normalized)) { kind = 'installment'; code = planCode; }
+  else if (branchCode || /chi nhanh|cua hang/.test(normalized)) { kind = 'branch'; code = branchCode; }
+  else if (/chinh sach|doi tra|giao hang|bao hanh/.test(normalized)) { kind = 'policy'; code = undefined; }
+  const records = code ? await prisma.demoRecord.findMany({ where: { sourceKey: `demo-docx:${kind}:${code}` }, take: 1 })
+    : kind === 'product' ? await prisma.demoRecord.findMany({ where: { kind, AND: termsFrom(message).map((term) => ({ name: { contains: term, mode: 'insensitive' as const } })) }, take: 3 })
+    : await prisma.demoRecord.findMany({ where: { kind }, take: kind === 'policy' ? 9 : 6 });
+  if (!records.length) return { reply: '[DỮ LIỆU MÔ PHỎNG] Chưa tìm thấy mã hoặc tên trong tệp thử nghiệm. Hãy thử DT00001, CH063, TG12 hoặc DH00001.', intent: 'GENERAL', actions: [] };
+  const lines = records.map((record) => {
+    const fields = record.payload as Record<string, string>;
+    if (kind === 'product') return `${fields['Mã SP']} — ${fields['Tên sản phẩm']}, ${fields['Cấu hình, màu']}. Giá mẫu: ${fields['Giá (đ)']}đ; tồn mẫu: ${fields['Tồn']} tại ${fields['Mã CH']}; góp 12 tháng mẫu: ${fields['Góp 12T (đ/tháng)']}đ/tháng.`;
+    if (kind === 'branch') return `${fields['Mã CH']} — ${fields['Chuỗi']}, ${fields['Tên chi nhánh']}, ${fields['Tỉnh/thành']}.`;
+    if (kind === 'order') return `${fields['Mã đơn']} — ${fields['Trạng thái']}, ngày ${fields['Ngày']}; mã sản phẩm ${fields['Mã SP']}, số lượng ${fields['SL']}, tiền hàng mẫu ${fields['Tiền hàng (đ)']}đ.`;
+    if (kind === 'installment') return `${fields['Mã gói']}: ${fields['Kỳ hạn']}, lãi phẳng ${fields['Lãi phẳng/tháng']}/tháng, phí hồ sơ ${fields['Phí hồ sơ (% giá)']}, trả trước ${fields['Trả trước']}.`;
+    return `${fields['Nội dung']}: ${Object.entries(fields).filter(([key]) => key !== 'Nội dung').map(([key, value]) => `${key} ${value}`).join('; ')}.`;
+  });
+  const noteNumber = { policy: 1, installment: 2, product: 3, order: 4 }[kind];
+  const note = noteNumber ? await prisma.demoRecord.findUnique({ where: { sourceKey: `demo-docx:note:${noteNumber}` }, select: { payload: true } }) : null;
+  const noteText = note && typeof note.payload === 'object' && !Array.isArray(note.payload) ? (note.payload as Record<string, unknown>)['Nội dung'] : null;
+  return { reply: `[DỮ LIỆU MÔ PHỎNG — KHÔNG PHẢI HÀNG BÁN THẬT]\n${lines.join('\n')}${typeof noteText === 'string' ? `\nGhi chú: ${noteText}` : ''}`, intent: 'GENERAL', actions: [] };
+}
+
 function productLine(product: CatalogProduct) {
   const variant = product.variants[0];
   return `- ${product.name}${variant ? `: từ ${money(variant.salePrice)}${product.isActive ? '' : ' (giá mô phỏng, không bán)'}` : ''}`;
@@ -608,6 +639,10 @@ export async function POST(req: NextRequest) {
   }
   if (/(icloud|apple id)/.test(m) && /(mat khau|password|dang nhap)/.test(m)) {
     return NextResponse.json({ reply: 'Việc đặt lại mật khẩu iCloud hoặc Apple ID cần thực hiện qua kênh hỗ trợ chính thức của Apple. KikiMobile không xem hoặc đặt lại mật khẩu tài khoản của Anh/Chị. Nếu cần hỗ trợ sử dụng thiết bị đã mua, Anh/Chị có thể nêu tên máy và vấn đề gặp phải.', intent: 'GENERAL', actions: [] });
+  }
+  if (context?.demoMode) {
+    try { return NextResponse.json(await demoReply(message)); }
+    catch { return NextResponse.json({ reply: '[DỮ LIỆU MÔ PHỎNG] Chưa đọc được dữ liệu thử nghiệm. Vui lòng thử lại.', intent: 'GENERAL', actions: [] }); }
   }
   const priorComplaint = (history || []).slice().reverse().find((entry) => entry.role === 'user' && classify(entry.content) === 'COMPLAINT');
   const awaitingContact = (history || []).at(-1)?.role === 'model' && /Tôi tên \[họ tên\]/.test((history || []).at(-1)?.content || '');
