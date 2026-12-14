@@ -154,6 +154,21 @@ model ExternalOffer {
   @@index([source, price])
 }
 
+model ReferenceProduct {
+  id           String   @id @default(uuid())
+  modelKey     String   @unique
+  name         String
+  brandName    String
+  categorySlug String
+  specs        Json
+  sourceUrl    String
+  checkedAt    DateTime
+  isActive     Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+
+  @@index([categorySlug, brandName])
+}
+
 model InventoryIMEI {
   id            String         @id @default(uuid())
   variantId     String

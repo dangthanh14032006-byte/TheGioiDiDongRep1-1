@@ -1,0 +1,29 @@
+[
+  {
+    "modelKey": "apple-iphone-17",
+    "name": "iPhone 17",
+    "brandName": "Apple",
+    "categorySlug": "dien-thoai",
+    "specs": { "screen": "OLED Super Retina XDR 6,3 inch, ProMotion đến 120Hz", "chip": "Apple A19", "camera": "Hệ thống camera 48MP Dual Fusion", "storage": "256GB hoặc 512GB" },
+    "sourceUrl": "https://www.apple.com/vn/iphone-17/specs/",
+    "checkedAt": "2026-12-14T00:00:00+07:00"
+  },
+  {
+    "modelKey": "samsung-galaxy-s25",
+    "name": "Samsung Galaxy S25",
+    "brandName": "Samsung",
+    "categorySlug": "dien-thoai",
+    "specs": { "screen": "Độ phân giải 2340 x 1080", "chip": "Snapdragon 8 Elite", "ram": "12GB", "battery": "4000mAh", "camera": "Camera chính 50MP, tele 10MP, góc siêu rộng 12MP", "storage": "256GB hoặc 512GB" },
+    "sourceUrl": "https://www.samsung.com/vn/smartphones/galaxy-s25/specs/",
+    "checkedAt": "2026-12-14T00:00:00+07:00"
+  },
+  {
+    "modelKey": "xiaomi-redmi-note-14-pro-5g",
+    "name": "Xiaomi Redmi Note 14 Pro 5G",
+    "brandName": "Xiaomi",
+    "categorySlug": "dien-thoai",
+    "specs": { "screen": "AMOLED 6,67 inch, 2712 x 1220, đến 120Hz", "chip": "MediaTek Dimensity 7300-Ultra", "ram": "8GB", "battery": "5110mAh", "charging": "45W", "camera": "Camera chính 200MP", "storage": "256GB" },
+    "sourceUrl": "https://www.mi.com/vn/product/redmi-note-14-pro-5g/specs/",
+    "checkedAt": "2026-12-14T00:00:00+07:00"
+  }
+]
