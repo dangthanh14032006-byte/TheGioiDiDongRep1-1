@@ -38,7 +38,7 @@ export function DemoCatalog1000({ items }: { items: DemoCatalogItem[] }) {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">1.000 sản phẩm để hỏi chatbot</h1>
-          <p className="mt-1 text-sm text-slate-600">200 mẫu cho mỗi nhóm, lấy trực tiếp từ dữ liệu Word đã nhập vào Supabase.</p>
+          <p className="mt-1 text-sm text-slate-600">200 mẫu cho mỗi nhóm, lấy trực tiếp từ bảng Product trong Supabase.</p>
         </div>
         <Link href="/" className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white">Mở chatbot</Link>
       </div>

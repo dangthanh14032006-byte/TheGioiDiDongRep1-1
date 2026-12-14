@@ -8,17 +8,16 @@ export default async function Page() {
   let items: DemoCatalogItem[] = [];
   let error = false;
   try {
-    const groups = await Promise.all(categories.map((categorySlug) => prisma.demoRecord.findMany({
-      where: { kind: 'product', categorySlug }, orderBy: { sourceKey: 'asc' }, take: 200,
-      select: { sourceKey: true, name: true, categorySlug: true, payload: true },
+    const groups = await Promise.all(categories.map((categorySlug) => prisma.product.findMany({
+      where: { name: { startsWith: '[Dữ liệu mẫu]' }, category: { slug: categorySlug } }, orderBy: { slug: 'asc' }, take: 200,
+      select: { slug: true, name: true, category: { select: { slug: true } }, variants: { orderBy: { salePrice: 'asc' }, take: 1, select: { colorName: true, storage: true, salePrice: true, stockQuantity: true } } },
     })));
     items = groups.flatMap((group) => group.map((record) => {
-      const fields = record.payload && typeof record.payload === 'object' && !Array.isArray(record.payload)
-        ? record.payload as Record<string, unknown> : {};
+      const variant = record.variants[0];
       return {
-        code: record.sourceKey.split(':').at(-1) || '', name: record.name,
-        category: record.categorySlug || '', variant: String(fields['Cấu hình, màu'] || ''),
-        price: String(fields['Giá (đ)'] || '—'), stock: String(fields['Tồn'] || '0'),
+        code: record.slug, name: record.name,
+        category: record.category.slug, variant: variant ? `${variant.storage}, ${variant.colorName}` : 'Chưa có phiên bản',
+        price: variant ? Number(variant.salePrice).toLocaleString('vi-VN') : '—', stock: String(variant?.stockQuantity ?? 0),
       };
     }));
   } catch { error = true; }
