@@ -8,6 +8,7 @@ async function main() {
       'CREATE INDEX IF NOT EXISTS "ProductVariant_salePrice_productId_idx" ON "ProductVariant" ("salePrice", "productId")',
       'CREATE EXTENSION IF NOT EXISTS pg_trgm',
       'CREATE INDEX IF NOT EXISTS "Product_name_trgm_idx" ON "Product" USING gin (name gin_trgm_ops)',
+      'CREATE INDEX IF NOT EXISTS "Product_name_fts_idx" ON "Product" USING gin (to_tsvector(\'simple\', name))',
     ];
     for (const statement of statements) {
       await db.$executeRawUnsafe(statement);

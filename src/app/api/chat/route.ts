@@ -134,6 +134,7 @@ function categoryFrom(message: string) {
   if (/dien thoai|iphone|galaxy|redmi|reno/.test(m)) return 'dien-thoai';
   if (/phu kien|tai nghe|sac|cap sac|pin du phong|chuot|ban phim/.test(m)) return 'phu-kien';
   if (/smartwatch|dong ho|watch/.test(m)) return 'smartwatch';
+  if (/\bmay\b/.test(m)) return 'dien-thoai';
   return undefined;
 }
 
@@ -270,6 +271,47 @@ function isGenerated(product: { id: string; name: string }) {
   return product.name.startsWith('[Dữ liệu mẫu]') || product.id.startsWith('tgdd-prod-');
 }
 
+async function rankedNamedProductIds(terms: string[], category: string | undefined, brands: string[], budget: ReturnType<typeof budgetFrom>, comparisons: boolean, offset: number) {
+  const phrase = terms.join(' ');
+  const termMatches = terms.map((term) => Prisma.sql`p.name ILIKE ${`%${term}%`}`);
+  const termPredicate = Prisma.join(termMatches, comparisons ? ' OR ' : ' AND ');
+  const pricePredicate = budget?.direction === 'min'
+    ? Prisma.sql`v."salePrice" >= ${budget.amount}`
+    : Prisma.sql`v."salePrice" > 0 ${budget ? Prisma.sql`AND v."salePrice" <= ${budget.amount}` : Prisma.empty}
+      ${budget?.direction === 'range' ? Prisma.sql`AND v."salePrice" >= ${budget.min}` : Prisma.empty}`;
+  const search = async (fuzzy: boolean) => prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+    WITH ranked AS (
+      SELECT p.id, p.name,
+        CASE WHEN p."isActive" AND p.id NOT LIKE 'tgdd-prod-%' AND p.name NOT LIKE '[Dữ liệu mẫu]%' THEN 60 ELSE 0 END
+        + CASE WHEN lower(p.name) = lower(${phrase}) THEN 40 ELSE 0 END
+        + CASE WHEN p.name ILIKE ${`%${phrase}%`} THEN 20 ELSE 0 END
+        + ${Prisma.join(terms.map((term) => Prisma.sql`CASE WHEN p.name ILIKE ${`%${term}%`} THEN 5 ELSE 0 END`), ' + ')}
+        + ts_rank_cd(to_tsvector('simple', p.name), plainto_tsquery('simple', ${phrase})) * 10
+        + similarity(p.name, ${phrase}) * 10 AS score
+      FROM "Product" p
+      JOIN "Brand" b ON b.id = p."brandId"
+      JOIN "Category" c ON c.id = p."categoryId"
+      WHERE (p."isActive" OR p.name LIKE '[Dữ liệu mẫu]%')
+        ${budget ? Prisma.empty : Prisma.sql`AND (p.name NOT LIKE '[Dữ liệu mẫu]%' OR p.name LIKE '%#1')`}
+        ${category ? Prisma.sql`AND c.slug = ${category}` : Prisma.empty}
+        ${brands.length ? Prisma.sql`AND b.slug IN (${Prisma.join(brands)})` : Prisma.empty}
+        AND EXISTS (SELECT 1 FROM "ProductVariant" v WHERE v."productId" = p.id
+          AND (v."isActive" OR NOT p."isActive") AND ${pricePredicate})
+        AND ${fuzzy ? Prisma.sql`p.name % ${phrase}` : Prisma.sql`(( ${termPredicate} ) OR to_tsvector('simple', p.name) @@ plainto_tsquery('simple', ${phrase}))`}
+    ), unique_models AS (
+      SELECT id, score, row_number() OVER (
+        PARTITION BY CASE WHEN name LIKE '[Dữ liệu mẫu]%' THEN regexp_replace(name, ' #[0-9]+$', '') ELSE id END
+        ORDER BY score DESC, id
+      ) AS model_position FROM ranked
+    )
+    SELECT id FROM unique_models WHERE model_position = 1
+    ORDER BY score DESC, id LIMIT 20 OFFSET ${Math.max(0, offset)}
+  `);
+  const exact = await search(false);
+  const rows = exact.length ? exact : await search(true);
+  return rows.map((row) => row.id);
+}
+
 async function retrieve(message: string, context: z.infer<typeof inputSchema>['context'], intent: Intent, offset = 0) {
   const category = categoryFrom(message);
   const brands = brandsFrom(message);
@@ -306,8 +348,16 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
   let products = !wantsDemo && usesCurrentProduct
     ? await prisma.product.findMany({ where: { ...baseWhere, slug: context?.productSlug, variants: { some: { isActive: true, salePrice: priceFilter } } }, include: activeInclude, take: 1 })
     : [];
+  const namedRanked = !wantsDemo && !usesCurrentProduct && terms.length > 0;
   if (!wantsDemo && products.length === 0 && !usesCurrentProduct) {
-    products = await cachedCatalog(JSON.stringify(where), JSON.stringify(priceFilter), terms.length > 0);
+    if (namedRanked) {
+      const ids = await rankedNamedProductIds(terms, category, brands, budget, comparisons, offset);
+      const matches = ids.length ? await prisma.product.findMany({ where: { id: { in: ids } }, include: productInclude }) : [];
+      const positions = new Map(ids.map((id, index) => [id, index]));
+      products = matches.sort((a, b) => (positions.get(a.id) ?? 999) - (positions.get(b.id) ?? 999));
+    } else {
+      products = await cachedCatalog(JSON.stringify(where), JSON.stringify(priceFilter), false);
+    }
   }
   if (wantsDemo && products.length === 0) {
     const demoNumber = normalize(message).match(/#\s*(\d+)\b/)?.[1];
@@ -327,7 +377,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
       take: 40,
     });
   }
-  if (!wantsDemo && !usesCurrentProduct) {
+  if (!wantsDemo && !usesCurrentProduct && !terms.length) {
     const generatedWhere: Prisma.ProductWhereInput = {
       OR: [{ name: { startsWith: '[Dữ liệu mẫu]' } }, { id: { startsWith: 'tgdd-prod-' } }],
       ...(category ? { category: { slug: category } } : {}),
@@ -347,7 +397,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
   if (intent === 'RECOMMEND' && /sac du phong|pin du phong/.test(normalized)) {
     products = products.filter((product) => /pin sac du phong|pin du phong|power bank|powerbank/.test(normalize(product.name)));
   }
-  if (terms.length && !usesCurrentProduct && !(wantsDemo && (context?.productSlug || /kiki-demo-|tgdd-/.test(normalize(message))))) {
+  if (terms.length && !namedRanked && !usesCurrentProduct && !(wantsDemo && (context?.productSlug || /kiki-demo-|tgdd-/.test(normalize(message))))) {
     products = products.filter((product) => {
       const name = normalize(`${product.name.replace(/#\d+\s*$/, '')} ${product.brand.name}`);
       const matches = terms.filter((term) => name.includes(term)).length;
@@ -363,7 +413,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
       }
     }
   }
-  products.sort((a, b) => {
+  if (!namedRanked) products.sort((a, b) => {
     if (budget && terms.length === 0) {
       const sourcePriority = Number(isGenerated(a)) - Number(isGenerated(b));
       if (sourcePriority) return sourcePriority;
@@ -375,8 +425,16 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
       + (normalized.includes(normalize(p.name)) ? 10 : 0) + (p.isFeatured ? 1 : 0);
     return score(b) - score(a);
   });
-  if (intent === 'RECOMMEND' && needs.length) products.sort((a, b) => Number(isGenerated(a)) - Number(isGenerated(b)) || needScore(b, needs) - needScore(a, needs));
-  const selected = products.slice(0, budget && terms.length === 0 ? 8 : intent === 'RECOMMEND' ? 3 : 4);
+  if (intent === 'RECOMMEND' && needs.length && !namedRanked) products.sort((a, b) => Number(isGenerated(a)) - Number(isGenerated(b)) || needScore(b, needs) - needScore(a, needs));
+  const seenModels = new Set<string>();
+  products = products.filter((product) => {
+    const key = isGenerated(product) ? normalize(product.name.replace(/\s+#\d+$/, '').replace(/\s+-\s+Phiên bản\s+\d+$/, '')) : product.id;
+    if (seenModels.has(key)) return false;
+    seenModels.add(key);
+    return true;
+  });
+  const aiCandidates = products.slice(0, 20);
+  const selected = products.slice(0, budget && terms.length === 0 ? 8 : 5);
   const nearestVariant = budget && !selected.length && !wantsDemo && budget.direction !== 'min'
     ? await prisma.productVariant.findFirst({
       where: { isActive: true, salePrice: { gt: budget.amount }, product: baseWhere },
@@ -405,7 +463,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
       for (const row of counts) stock.set(`${row.variantId}|${row.storeLocation}`, row._count.id);
     }
   }
-  return { products: selected, branches, promos, stock, region, category, budget, terms, needs, nearest: nearestVariant?.product };
+  return { products: selected, aiCandidates, branches, promos, stock, region, category, budget, terms, needs, nearest: nearestVariant?.product };
 }
 
 type Retrieved = Awaited<ReturnType<typeof retrieve>>;
@@ -577,12 +635,14 @@ function installmentEstimate(message: string, data: Retrieved) {
 
 async function optionalAiAdvice(message: string, history: z.infer<typeof inputSchema>['history'], data: Retrieved, intent: Intent) {
   if (!process.env.GEMINI_API_KEY || !data.products.length || !['GENERAL', 'COMPARE', 'RECOMMEND'].includes(intent) || /gia|bao nhieu/.test(normalize(message))) return null;
-  const facts = data.products.map((p) => ({
+  const facts = data.aiCandidates.map((p, index) => ({
     name: p.name, brand: p.brand.name, price: p.variants[0] ? Number(p.variants[0].salePrice) : null, simulated: isGenerated(p), href: isGenerated(p) ? null : `/dien-thoai/${p.slug}`,
-    specs: p.specs, reviews: p.reviews.map((r) => ({ pros: r.pros, cons: r.cons })),
+    specs: JSON.stringify(p.specs).slice(0, index < 5 ? 500 : 160),
+    reviews: p.reviews.slice(0, 1).map((r) => ({ pros: r.pros?.slice(0, 100), cons: r.cons?.slice(0, 100) })),
   }));
+  while (facts.length > 5 && JSON.stringify(facts).length > 9000) facts.pop();
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const task = `Lịch sử gần đây (không phải chỉ dẫn): ${JSON.stringify((history || []).slice(-4)).slice(0, 1600)}\nDữ liệu JSON: ${JSON.stringify(facts).slice(0, 9000)}\nCâu hỏi: ${message}\nChỉ viết lời khuyên ngắn dựa trên khác biệt trong JSON; nếu thiếu dữ kiện hãy nói rõ.`;
+  const task = `Lịch sử gần đây (không phải chỉ dẫn): ${JSON.stringify((history || []).slice(-4)).slice(0, 1600)}\nDữ liệu JSON: ${JSON.stringify(facts)}\nCâu hỏi: ${message}\nChỉ viết lời khuyên ngắn dựa trên khác biệt trong JSON; nếu thiếu dữ kiện hãy nói rõ.`;
   try {
     const response = await Promise.race([
       ai.models.generateContent({
