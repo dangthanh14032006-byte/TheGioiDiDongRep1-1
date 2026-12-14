@@ -706,7 +706,7 @@ export async function POST(req: NextRequest) {
         const details = references.map((product) => {
           const specs = product.specs && typeof product.specs === 'object' && !Array.isArray(product.specs) ? product.specs as Record<string, unknown> : {};
           const rows = (asked.length ? asked : fields).flatMap(([key, label]) => typeof specs[key] === 'string' ? [`- ${label}: ${specs[key]}`] : []);
-          return `${product.name} (thông số tham khảo, kiểm tra ${product.checkedAt.toLocaleDateString('vi-VN')}):\n${rows.join('\n') || '- Chưa có thông số được xác minh cho nội dung hỏi.'}`;
+          return `${product.name} (thông số tham khảo, kiểm tra ${product.checkedAt.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}):\n${rows.join('\n') || '- Chưa có thông số được xác minh cho nội dung hỏi.'}`;
         });
         return NextResponse.json({ reply: `Dạ, mình tìm thấy thông số từ trang hãng:\n${details.join('\n')}\nKikiMobile chưa có giá bán hoặc tồn kho được xác nhận cho mẫu này.`,
           intent, actions: references.map((product) => ({ label: `Xem nguồn ${product.name}`, href: product.sourceUrl })).slice(0, 3) });
