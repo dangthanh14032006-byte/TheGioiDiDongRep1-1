@@ -628,6 +628,68 @@ async function geminiRankProducts(
   }
 }
 
+async function fullTextSearchProducts(query: string, categorySlug?: string) {
+  const cleaned = query.trim();
+  if (!cleaned) return [];
+  try {
+    const rows = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT p."id"
+      FROM "Product" p
+      ${categorySlug ? Prisma.sql`JOIN "Category" c ON c."id" = p."categoryId"` : Prisma.empty}
+      WHERE p."isActive" = true
+        ${categorySlug ? Prisma.sql`AND c."slug" = ${categorySlug}` : Prisma.empty}
+        AND to_tsvector('simple', coalesce(p."name", '') || ' ' || coalesce(p."description", ''))
+            @@ plainto_tsquery('simple', ${cleaned})
+      ORDER BY ts_rank(
+        to_tsvector('simple', coalesce(p."name", '') || ' ' || coalesce(p."description", '')),
+        plainto_tsquery('simple', ${cleaned})
+      ) DESC
+      LIMIT 12
+    `);
+    if (!rows.length) return [];
+    const ids = rows.map((r) => r.id);
+    return prisma.product.findMany({
+      where: { id: { in: ids }, isActive: true },
+      include: {
+        brand: { select: { name: true, slug: true } },
+        category: { select: { name: true, slug: true } },
+        variants: { where: { isActive: true }, orderBy: { salePrice: 'asc' }, take: 3 },
+        reviews: { select: { rating: true, comment: true, pros: true, cons: true }, take: 10 },
+      },
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function geminiConsultReply(
+  message: string,
+  products: Retrieved['products'],
+  history?: Array<{ role: 'user' | 'model'; content: string }>,
+) {
+  if (!process.env.GEMINI_API_KEY || !products.length) return null;
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const catalogContext = products.slice(0, 6).map((p, idx) => {
+      const v = p.variants[0];
+      const price = v ? money(v.salePrice) : 'Liên hệ';
+      return `${idx + 1}. ${p.name} | Hãng: ${p.brand.name} | Giá: ${price} | Link: /dien-thoai/${p.slug}`;
+    }).join('\n');
+    const historyText = (history || []).slice(-4).map((h) => `${h.role === 'user' ? 'Khách' : 'NV'}: ${h.content}`).join('\n');
+    const response = await ai.models.generateContent({
+      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      contents: `${historyText ? `Lịch sử:\n${historyText}\n\n` : ''}Khách hỏi: "${message}"\n\nSản phẩm đang có trong kho KikiMobile:\n${catalogContext}`,
+      config: {
+        systemInstruction: 'Bạn là nhân viên tư vấn bán hàng chuyên nghiệp của KikiMobile. Hãy tư vấn tự nhiên, lịch sự, xưng "em" và gọi khách là "Anh/Chị". Chỉ giới thiệu các sản phẩm có trong danh sách được cung cấp, nêu rõ tên máy, giá bán và giải thích ngắn gọn vì sao phù hợp với nhu cầu của khách. Không bịa thêm sản phẩm hoặc giá ngoài danh sách.',
+        temperature: 0.4,
+      },
+    });
+    return response.text?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 function groundedReply(intent: Intent, data: Retrieved, message: string): string {
   const top = data.products[0];
   if (intent === 'SPECS') {
