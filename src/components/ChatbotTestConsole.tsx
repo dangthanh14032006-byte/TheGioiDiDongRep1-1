@@ -40,7 +40,6 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
   const [region, setRegion] = useState<'MIEN_BAC' | 'MIEN_TRUNG' | 'MIEN_NAM'>('MIEN_NAM');
   const [city, setCity] = useState('Hồ Chí Minh');
   const [productSlug, setProductSlug] = useState('');
-  const [demoMode, setDemoMode] = useState(false);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<ChatEntry[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -70,7 +69,7 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
       await streamChat({
           message,
           history: previous.slice(-8).map((item) => ({ role: item.role, content: item.content.slice(0, 500) })),
-          context: { region, city, currentPath: '/chatbot-test', demoMode, ...(productSlug.trim() ? { productSlug: productSlug.trim() } : {}) },
+          context: { region, city, currentPath: '/chatbot-test', ...(productSlug.trim() ? { productSlug: productSlug.trim() } : {}) },
       }, controller.signal, (partial, data) => {
         const entry: ChatEntry = { role: 'model', content: partial, intent: String(data.intent || 'GENERAL'),
           actions: Array.isArray(data.actions) ? data.actions as ChatEntry['actions'] : [],
@@ -109,15 +108,16 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold">Kiểm thử Chatbot AI</h1>
-            <p className="text-sm text-slate-600 mt-1">Giao diện độc lập, gọi cùng API chatbot với website bán hàng.</p>
+            <h1 className="text-2xl md:text-3xl font-bold">Chatbot AI KikiMobile</h1>
+            <p className="text-sm text-slate-600 mt-1">Trợ lý tư vấn cho đồ án KikiMobile.</p>
           </div>
           {websiteBase && <Link href={websiteBase} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">Mở website bán hàng</Link>}
         </div>
 
+        <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Đây là đồ án mô phỏng. Sản phẩm, giá, tồn kho, đơn hàng và chính sách trong bộ dữ liệu Word đều là dữ liệu giả lập, không dùng để mua bán thật.</p>
         <div className="grid gap-5 lg:grid-cols-[310px_minmax(0,1fr)]">
           <aside className="rounded-xl bg-white border border-slate-200 p-4 h-fit">
-            <h2 className="font-bold mb-3">Ngữ cảnh kiểm thử</h2>
+            <h2 className="font-bold mb-3">Ngữ cảnh tư vấn</h2>
             <label className="block text-sm font-medium mb-2" htmlFor="test-region">Khu vực</label>
             <select id="test-region" value={region} onChange={(e) => { const next = e.target.value as typeof region; setRegion(next); setCity(next === 'MIEN_BAC' ? 'Hà Nội' : next === 'MIEN_TRUNG' ? 'Đà Nẵng' : 'Hồ Chí Minh'); }} className="w-full rounded-lg border border-slate-300 px-3 py-2 mb-4">
               <option value="MIEN_BAC">Miền Bắc</option>
@@ -130,13 +130,12 @@ export function ChatbotTestConsole({ websiteHref = '/' }: { websiteHref?: string
             </select>
             <label className="block text-sm font-medium mb-2" htmlFor="test-slug">Slug sản phẩm đang xem (tùy chọn)</label>
             <input id="test-slug" value={productSlug} onChange={(e) => setProductSlug(e.target.value)} placeholder="iphone-16-pro-max" className="w-full rounded-lg border border-slate-300 px-3 py-2 mb-4" />
-            <label className="mb-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm"><input type="checkbox" checked={demoMode} onChange={(e) => { setDemoMode(e.target.checked); setHistory([]); }} className="mt-1" /><span><strong>Thử dữ liệu giả lập trong file Word</strong><br />Giá, tồn kho, đơn hàng và chính sách ở chế độ này không áp dụng cho khách mua thật.</span></label>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold">Kịch bản thử</h2>
               <button type="button" onClick={() => setHistory([])} disabled={pending} className="text-sm text-blue-700 hover:underline disabled:opacity-50">Xóa hội thoại</button>
             </div>
             <div className="space-y-2">
-              {(demoMode ? DEMO_CASES : CASES).map((item) => <button key={item.name} type="button" onClick={() => setInput(item.prompt)} className="w-full text-left rounded-lg border border-slate-200 p-3 hover:border-yellow-500 hover:bg-yellow-50">
+              {[...CASES, ...DEMO_CASES].map((item) => <button key={item.name} type="button" onClick={() => setInput(item.prompt)} className="w-full text-left rounded-lg border border-slate-200 p-3 hover:border-yellow-500 hover:bg-yellow-50">
                 <span className="block text-sm font-semibold">{item.name}</span>
                 <span className="block text-xs text-slate-600 mt-1">{item.note}</span>
               </button>)}
