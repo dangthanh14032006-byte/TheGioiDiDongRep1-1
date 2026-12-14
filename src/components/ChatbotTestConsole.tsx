@@ -22,16 +22,12 @@ const CASES = [
   { name: 'Đánh giá', prompt: 'Đánh giá iPhone 16 Pro Max', note: 'Chỉ dùng nhận xét đang lưu.' },
   { name: 'Khuyến mãi', prompt: 'Có khuyến mãi ở Đà Nẵng không?', note: 'Lấy ưu đãi theo khu vực.' },
   { name: 'Trả góp', prompt: 'Trả góp iPhone 16 Pro Max 12 tháng', note: 'Ước tính tiền gốc; chưa gồm lãi và phí.' },
-  { name: 'Bảo hành IMEI', prompt: 'Bảo hành IMEI 358920114829102', note: 'Cần IMEI tồn tại trong database.' },
+  { name: 'Bảo hành IMEI', prompt: 'Kiểm tra bảo hành máy tôi đã mua', note: 'Chatbot sẽ hướng dẫn cung cấp IMEI của chính bạn.' },
   { name: 'Tra cứu đơn', prompt: 'Tra cứu đơn hàng', note: 'Cần mã đơn và số điện thoại khớp nhau.' },
   { name: 'Khiếu nại', prompt: 'Tôi muốn khiếu nại về đơn hàng', note: 'Chatbot sẽ hỏi thông tin liên hệ trước khi tạo phiếu.' },
 ];
-const DEMO_CASES = [
-  { name: 'Sản phẩm mẫu', prompt: 'Giá và tồn DT00001?', note: 'Giá, cấu hình và tồn mô phỏng.' },
-  { name: 'Chi nhánh mẫu', prompt: 'Chi nhánh CH063 ở đâu?', note: 'Chi nhánh mô phỏng trong file Word.' },
-  { name: 'Gói trả góp mẫu', prompt: 'Gói TG12 có lãi và phí thế nào?', note: 'Điều kiện trả góp mô phỏng.' },
-  { name: 'Đơn hàng mẫu', prompt: 'Đơn hàng DH00001 thế nào?', note: 'Đơn hàng mô phỏng trong file Word.' },
-  { name: 'Chính sách mẫu', prompt: 'Chính sách giao hàng?', note: 'Chính sách bốn chuỗi cửa hàng giả lập.' },
+const SAMPLE_CASES = [
+  { name: 'Mẫu trong Supabase', prompt: 'kiki-demo-50k-oppo-12 có giá, cấu hình và tồn kho thế nào?', note: 'Đọc trực tiếp một mẫu tạo hàng loạt trong bảng Product.' },
 ];
 
 export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { websiteHref?: string; catalogHref?: string }) {
@@ -51,6 +47,8 @@ export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { website
     try { const saved = JSON.parse(sessionStorage.getItem('kiki_test_history') || '[]'); if (Array.isArray(saved)) setHistory(saved.slice(-20)); } catch { /* Ignore invalid data. */ }
     const question = new URLSearchParams(window.location.search).get('question');
     if (question) setInput(question.slice(0, 1000));
+    const selectedSlug = new URLSearchParams(window.location.search).get('productSlug');
+    if (selectedSlug && /^[a-z0-9-]{1,120}$/.test(selectedSlug)) setProductSlug(selectedSlug);
     setHydrated(true);
   }, []);
   useEffect(() => { if (hydrated) sessionStorage.setItem('kiki_test_history', JSON.stringify(history.slice(-20))); }, [history, hydrated]);
@@ -114,12 +112,12 @@ export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { website
             <p className="text-sm text-slate-600 mt-1">Trợ lý tư vấn cho đồ án KikiMobile.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {catalogHref && <Link href={catalogHref} className="rounded-lg border border-amber-400 bg-amber-100 px-4 py-2 text-sm font-semibold hover:bg-amber-200">Chọn trong 1.000 sản phẩm mẫu</Link>}
+            {catalogHref && <Link href={catalogHref} className="rounded-lg border border-amber-400 bg-amber-100 px-4 py-2 text-sm font-semibold hover:bg-amber-200">Khám phá danh mục Supabase</Link>}
             {websiteBase && <Link href={websiteBase} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">Mở website bán hàng</Link>}
           </div>
         </div>
 
-        <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Đây là đồ án mô phỏng. Sản phẩm, giá, tồn kho, đơn hàng và chính sách trong bộ dữ liệu Word đều là dữ liệu giả lập, không dùng để mua bán thật.</p>
+        <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Danh mục Supabase có cả sản phẩm tạo hàng loạt cho đồ án. Chatbot ghi rõ những dòng mô phỏng; giá và số lượng của chúng không xác nhận hàng bán thực tế.</p>
         <div className="grid gap-5 lg:grid-cols-[310px_minmax(0,1fr)]">
           <aside className="rounded-xl bg-white border border-slate-200 p-4 h-fit">
             <h2 className="font-bold mb-3">Ngữ cảnh tư vấn</h2>
@@ -140,7 +138,7 @@ export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { website
               <button type="button" onClick={() => setHistory([])} disabled={pending} className="text-sm text-blue-700 hover:underline disabled:opacity-50">Xóa hội thoại</button>
             </div>
             <div className="space-y-2">
-              {[...CASES, ...DEMO_CASES].map((item) => <button key={item.name} type="button" onClick={() => setInput(item.prompt)} className="w-full text-left rounded-lg border border-slate-200 p-3 hover:border-yellow-500 hover:bg-yellow-50">
+              {[...CASES, ...SAMPLE_CASES].map((item) => <button key={item.name} type="button" onClick={() => setInput(item.prompt)} className="w-full text-left rounded-lg border border-slate-200 p-3 hover:border-yellow-500 hover:bg-yellow-50">
                 <span className="block text-sm font-semibold">{item.name}</span>
                 <span className="block text-xs text-slate-600 mt-1">{item.note}</span>
               </button>)}

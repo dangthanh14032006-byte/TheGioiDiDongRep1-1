@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';
@@ -158,6 +159,10 @@ function CategoryContent() {
       <Header />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
+          <span>Khám phá toàn bộ danh mục Supabase cho đồ án. Sản phẩm có nhãn mô phỏng chỉ dùng để thử chatbot.</span>
+          <Link href="/kho-san-pham" className="rounded-lg bg-black px-4 py-2 font-semibold text-yellow-300">Mở danh mục Supabase</Link>
+        </div>
         {/* THANH CHỌN THỂ LOẠI (ĐIỆN THOẠI, LAPTOP, TABLET...) */}
         <div className="bg-white rounded-2xl p-2.5 border border-gray-200 shadow-sm flex items-center gap-2 overflow-x-auto scrollbar-none">
           {[

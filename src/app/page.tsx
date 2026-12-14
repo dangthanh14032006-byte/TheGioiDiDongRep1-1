@@ -68,6 +68,10 @@ export default function HomePage() {
       <Header />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-4 space-y-6">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
+          <span>Khám phá danh mục Supabase cho đồ án và hỏi chatbot về từng mẫu. Dòng có nhãn mô phỏng không xác nhận hàng bán thực tế.</span>
+          <Link href="/kho-san-pham" className="rounded-lg bg-black px-4 py-2 font-semibold text-yellow-300">Mở danh mục Supabase</Link>
+        </div>
         {/* Hero Banner Slider TGDD style */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="md:col-span-2 rounded-xl overflow-hidden shadow-sm relative h-52 sm:h-72 bg-gradient-to-r from-yellow-400 to-amber-500 flex items-center p-6 text-black">
