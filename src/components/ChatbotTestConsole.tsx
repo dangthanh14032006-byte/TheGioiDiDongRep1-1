@@ -8,7 +8,7 @@ import ChatText from './ChatText';
 import { streamChat } from '@/lib/chat-stream-client';
 
 type Role = 'user' | 'model';
-type ChatEntry = { role: Role; content: string; intent?: string; actions?: { label: string; href: string }[]; cards?: ChatCard[]; comparison?: ChatComparison; feedback?: 'up' | 'down'; status?: number; elapsed?: number };
+type ChatEntry = { role: Role; content: string; intent?: string; actions?: { label: string; href: string }[]; cards?: ChatCard[]; comparison?: ChatComparison; references?: { name: string; slug: string; category: 'dien-thoai' | 'laptop' | 'tablet' | 'phu-kien' | 'smartwatch' }[]; feedback?: 'up' | 'down'; status?: number; elapsed?: number };
 
 const CASES = [
   { name: 'Theo ngân sách', prompt: 'Tôi muốn mua sản phẩm giá không quá 500.000đ', note: 'Nói rõ khi không có hàng trong mức giá.' },
@@ -58,6 +58,7 @@ export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { website
     const message = input.trim();
     if (!message || pending) return;
     const previous = history;
+    const recentProducts = [...previous].reverse().find((item) => item.role === 'model' && item.references?.length)?.references;
     setHistory((items) => [...items, { role: 'user', content: message }]);
     setInput('');
     setPending(true);
@@ -69,12 +70,13 @@ export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { website
       await streamChat({
           message,
           history: previous.slice(-8).map((item) => ({ role: item.role, content: item.content.slice(0, 500) })),
-          context: { region, city, currentPath: '/chatbot-test', ...(productSlug.trim() ? { productSlug: productSlug.trim() } : {}) },
+          context: { region, city, currentPath: '/chatbot-test', recentProducts, ...(productSlug.trim() ? { productSlug: productSlug.trim() } : {}) },
       }, controller.signal, (partial, data) => {
         const entry: ChatEntry = { role: 'model', content: partial, intent: String(data.intent || 'GENERAL'),
           actions: Array.isArray(data.actions) ? data.actions as ChatEntry['actions'] : [],
           cards: Array.isArray(data.cards) ? data.cards as ChatCard[] : [],
           comparison: Array.isArray(data.comparison) ? data.comparison as ChatComparison : undefined,
+          references: Array.isArray(data.references) ? data.references as ChatEntry['references'] : undefined,
           status: 200, elapsed: Math.round(performance.now() - started) };
         const isFirstChunk = !received;
         received = true;

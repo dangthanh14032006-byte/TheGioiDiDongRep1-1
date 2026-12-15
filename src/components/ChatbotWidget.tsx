@@ -26,6 +26,12 @@ interface ChatAction {
   type?: 'primary' | 'secondary' | 'urgent';
 }
 
+interface ChatProductRef {
+  name: string;
+  slug: string;
+  category: 'dien-thoai' | 'laptop' | 'tablet' | 'phu-kien' | 'smartwatch';
+}
+
 interface ChatMessage {
   id: string;
   sender: 'user' | 'bot';
@@ -37,6 +43,7 @@ interface ChatMessage {
   feedback?: 'up' | 'down';
   animate?: boolean;
   retryText?: string;
+  references?: ChatProductRef[];
 }
 
 const QUICK_PROMPTS = [
@@ -125,6 +132,7 @@ export default function ChatbotWidget() {
         role: m.sender === 'user' ? 'user' : 'model',
         content: m.text.slice(0, 500),
       }));
+      const recentProducts = [...messages].reverse().find((item) => item.sender === 'bot' && item.references?.length)?.references;
 
       // 8. Thu thập ngữ cảnh ngầm (trang đang xem, sản phẩm đang xem, khu vực)
       const productMatch = pathname?.match(/^\/dien-thoai\/([^/]+)$/);
@@ -134,6 +142,7 @@ export default function ChatbotWidget() {
         region,
         city: localStorage.getItem('tgdd_selected_province') || undefined,
         cartItems: readCart().map((item) => ({ name: item.name, variant: item.variant, quantity: item.quantity, price: item.price })),
+        recentProducts,
       };
 
       const controller = new AbortController();
@@ -151,6 +160,7 @@ export default function ChatbotWidget() {
             received = true;
             setMessages((prev) => [...prev, { id: botId, sender: 'bot', text: partial, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
               actions: Array.isArray(meta.actions) ? meta.actions as ChatAction[] : undefined,
+              references: Array.isArray(meta.references) ? meta.references as ChatProductRef[] : undefined,
               cards: Array.isArray(meta.cards) ? meta.cards as ChatCard[] : undefined,
               comparison: Array.isArray(meta.comparison) ? meta.comparison as ChatComparison : undefined }]);
           } else setMessages((prev) => prev.map((item) => item.id === botId ? { ...item, text: partial } : item));
