@@ -14,6 +14,10 @@ export default function ChatText({ text, animate = false }: { text: string; anim
     }, 20);
     return () => window.clearInterval(timer);
   }, [text, animate]);
-  return <span className="whitespace-pre-line break-words">{visible.split(/(\*\*[^*]+\*\*)/g).map((part, index) => part.startsWith('**') && part.endsWith('**')
-    ? <strong key={index}>{part.slice(2, -2)}</strong> : <span key={index}>{part}</span>)}</span>;
+  return <span className="whitespace-pre-line break-words">{visible.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(\/dien-thoai\/[a-z0-9-]+\))/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    const link = part.match(/^\[([^\]]+)\]\((\/dien-thoai\/[a-z0-9-]+)\)$/);
+    return link ? <a key={index} href={link[2]} className="font-semibold text-blue-700 underline hover:text-blue-900">{link[1]}</a>
+      : <span key={index}>{part}</span>;
+  })}</span>;
 }

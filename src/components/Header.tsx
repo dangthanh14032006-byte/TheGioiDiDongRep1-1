@@ -254,9 +254,10 @@ export default function Header() {
                       </div>
                     ) : (
                       <div className="p-4 text-center text-xs text-gray-500">
-                        Không tìm thấy sản phẩm nào khớp với từ khóa &quot;{searchQuery}&quot;.
+                        Chưa có trong các mẫu nổi bật. Hãy tìm tiếp trong danh mục Supabase.
                       </div>
                     )}
+                    <Link href={`/dien-thoai?search=${encodeURIComponent(searchQuery)}`} onClick={() => setIsSearching(false)} className="block border-t bg-yellow-50 px-4 py-3 text-center text-xs font-bold text-blue-800">Tìm trong 1.000 sản phẩm Supabase →</Link>
                   </div>
                 )}
               </div>

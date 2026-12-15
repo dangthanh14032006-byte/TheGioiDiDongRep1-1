@@ -41,7 +41,7 @@ export default function AdminProductsPage() {
   const [battery, setBattery] = useState('5000 mAh, Sạc 45W');
 
   // Quản lý ảnh đăng kèm
-  const [thumbnailPreview, setThumbnailPreview] = useState<string>('https://cdn.tgdd.vn/Products/Images/42/329149/iphone-16-pro-max-titan-sa-mac-thumb-600x600.jpg');
+  const [thumbnailPreview, setThumbnailPreview] = useState<string>('/demo-product.svg');
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [imageUrlInput, setImageUrlInput] = useState('');
 
@@ -152,7 +152,7 @@ export default function AdminProductsPage() {
     setShowModal(false);
     setName('');
     setGalleryImages([]);
-    setSuccessMsg(`Đã thêm thành công sản phẩm [${newProduct.name}] kèm ảnh thực tế vào hệ thống!`);
+    setSuccessMsg(`Đã thêm tạm [${newProduct.name}] trong trình duyệt. Danh mục 1.000 mẫu trên website được chọn trực tiếp từ Supabase.`);
     setTimeout(() => setSuccessMsg(''), 5000);
   };
 
@@ -165,8 +165,8 @@ export default function AdminProductsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-black text-gray-900">QUẢN LÝ SẢN PHẨM & ĐĂNG ẢNH KÈM THEO</h1>
-          <p className="text-xs text-gray-500">Quản trị danh mục máy, đăng ảnh đại diện, album ảnh thực tế và cấu hình biến thể</p>
+          <h1 className="text-xl font-black text-gray-900">QUẢN LÝ SẢN PHẨM</h1>
+          <p className="text-xs text-gray-500">Danh mục 1.000 mẫu trên website lấy từ Supabase; biểu mẫu bên dưới chỉ tạo bản xem trước trong trình duyệt.</p>
         </div>
         <button
           onClick={() => setShowModal(true)}
@@ -175,6 +175,8 @@ export default function AdminProductsPage() {
           <Plus className="w-4 h-4" /> Thêm Sản Phẩm & Đăng Ảnh
         </button>
       </div>
+
+      <Link href="/dien-thoai#danh-muc-supabase" className="block rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-950">Xem 1.000 sản phẩm Supabase đang hiển thị trên website →</Link>
 
       {successMsg && (
         <div className="bg-green-50 border border-green-200 text-green-800 text-xs font-bold p-3.5 rounded-xl flex items-center gap-2 animate-in fade-in">
@@ -279,7 +281,7 @@ export default function AdminProductsPage() {
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-black text-base text-gray-900 flex items-center gap-2">
                 <Smartphone className="w-5 h-5 text-yellow-500" />
-                THÊM SẢN PHẨM MỚI & TẢI LÊN HÌNH ẢNH
+                TẠO BẢN XEM TRƯỚC SẢN PHẨM (ẢNH TÙY CHỌN)
               </h3>
               <button
                 type="button"
@@ -297,8 +299,9 @@ export default function AdminProductsPage() {
                   <div>
                     <label className="block text-gray-800 font-bold mb-1.5 flex items-center gap-1.5">
                       <ImageIcon className="w-4 h-4 text-blue-600" />
-                      1. Ảnh đại diện chính (Thumbnail) *
+                      1. Ảnh đại diện (tùy chọn)
                     </label>
+                    <p className="mb-2 text-[11px] text-gray-500">Không chọn ảnh vẫn dùng hình giữ chỗ. Danh mục Supabase không yêu cầu đăng ảnh.</p>
 
                     {/* Khung xem trước ảnh đại diện */}
                     <div className="border-2 border-dashed border-gray-300 rounded-xl p-3 text-center bg-gray-50 hover:bg-gray-100 transition relative group">
@@ -576,7 +579,7 @@ export default function AdminProductsPage() {
                   type="submit"
                   className="px-6 py-2.5 rounded-lg text-xs font-black bg-[#ffd400] text-black hover:bg-[#ecc200] transition shadow-md flex items-center gap-1.5"
                 >
-                  <Plus className="w-4 h-4" /> ĐĂNG BÁN SẢN PHẨM MỚI
+                  <Plus className="w-4 h-4" /> LƯU BẢN XEM TRƯỚC
                 </button>
               </div>
             </form>

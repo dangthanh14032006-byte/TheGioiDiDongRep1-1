@@ -39,6 +39,8 @@ export interface Product {
   installment0: boolean; // Trả góp 0%
   isFeatured: boolean;
   warrantyMonths: number;
+  simulated?: boolean;
+  listedOnWebsite?: boolean;
 }
 
 export interface CartItem {

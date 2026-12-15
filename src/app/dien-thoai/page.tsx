@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';
+import WebsiteCatalogShowcase from '@/components/WebsiteCatalogShowcase';
 import { BRANDS, CATEGORIES, MOCK_PRODUCTS } from '@/data/mock-data';
 import { 
   Filter, 
@@ -160,7 +161,7 @@ function CategoryContent() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
-          <span>Khám phá toàn bộ danh mục Supabase cho đồ án. Sản phẩm có nhãn mô phỏng chỉ dùng để thử chatbot.</span>
+          <span>Website đang hiển thị 1.000 sản phẩm được chọn từ Supabase, mỗi nhóm 200 mẫu. Sản phẩm có nhãn mô phỏng chỉ dùng cho đồ án.</span>
           <Link href="/kho-san-pham" className="rounded-lg bg-black px-4 py-2 font-semibold text-yellow-300">Mở danh mục Supabase</Link>
         </div>
         {/* THANH CHỌN THỂ LOẠI (ĐIỆN THOẠI, LAPTOP, TABLET...) */}
@@ -204,15 +205,15 @@ function CategoryContent() {
               {selectedCategory === 'phu-kien' && <Headphones className="w-8 h-8" />}
               {selectedCategory === 'smartwatch' && <Watch className="w-8 h-8" />}
               <span>
-                {selectedCategory === 'dien-thoai' && 'ĐIỆN THOẠI CHÍNH HÃNG'}
-                {selectedCategory === 'laptop' && 'LAPTOP CHÍNH HÃNG - MỎNG NHẸ & GAMING'}
-                {selectedCategory === 'tablet' && 'MÁY TÍNH BẢNG (TABLET) CHÍNH HÃNG'}
-                {selectedCategory === 'phu-kien' && 'PHỤ KIỆN CÔNG NGHỆ CHÍNH HÃNG'}
+                {selectedCategory === 'dien-thoai' && 'ĐIỆN THOẠI'}
+                {selectedCategory === 'laptop' && 'LAPTOP - MỎNG NHẸ & GAMING'}
+                {selectedCategory === 'tablet' && 'MÁY TÍNH BẢNG (TABLET)'}
+                {selectedCategory === 'phu-kien' && 'PHỤ KIỆN CÔNG NGHỆ'}
                 {selectedCategory === 'smartwatch' && 'ĐỒNG HỒ THÔNG MINH (SMARTWATCH)'}
               </span>
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-gray-900 mt-1">
-              Cam kết 100% hàng mới chính hãng • Trả góp 0% duyệt online • Bảo hành 1 đổi 1 trong 30 ngày
+              Xem 200 mẫu theo từng nhóm từ Supabase • Dữ liệu mô phỏng có nhãn riêng • Hỏi chatbot để tìm mẫu phù hợp
             </p>
           </div>
           <div className="hidden sm:block text-right">
@@ -221,6 +222,8 @@ function CategoryContent() {
             </span>
           </div>
         </div>
+
+        <WebsiteCatalogShowcase category={selectedCategory} initialSearch={searchParams.get('search') || ''} />
 
         {/* DANH SÁCH HÃNG THUỘC THỂ LOẠI NÀY */}
         {availableBrands.length > 0 && (
@@ -494,7 +497,7 @@ function CategoryContent() {
         <div>
           <div className="text-xs text-gray-500 mb-3 flex items-center justify-between">
             <span>
-              Tìm thấy <span className="font-bold text-gray-900">{filteredProducts.length}</span> sản phẩm phù hợp
+              Sản phẩm nổi bật: <span className="font-bold text-gray-900">{filteredProducts.length}</span> mẫu
             </span>
           </div>
 

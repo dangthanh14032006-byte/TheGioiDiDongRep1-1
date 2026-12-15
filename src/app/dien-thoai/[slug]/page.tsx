@@ -52,7 +52,8 @@ export default function ProductDetailPage() {
   };
 
   const discountAmount = selectedVariant.originalPrice - selectedVariant.salePrice;
-  const discountPercent = Math.round((discountAmount / selectedVariant.originalPrice) * 100);
+  const discountPercent = selectedVariant.originalPrice > 0 ? Math.round((discountAmount / selectedVariant.originalPrice) * 100) : 0;
+  const canBuy = !product.simulated && product.listedOnWebsite !== false && selectedVariant.stockQuantity > 0;
 
   // Chỉ tính tiền gốc tham khảo; lãi và phí phụ thuộc đơn vị tài chính.
   const installmentMonthly = Math.round((selectedVariant.salePrice * 0.7) / 6);
@@ -68,6 +69,10 @@ export default function ProductDetailPage() {
       <Header />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-4 space-y-4">
+        {(product.simulated || product.listedOnWebsite === false) && <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          {product.simulated ? 'Dữ liệu sản phẩm, giá và số lượng mô phỏng cho đồ án; không xác nhận hàng bán thực tế.'
+            : 'Mẫu này có trong kho dữ liệu Supabase nhưng chưa được đưa vào danh mục 1.000 sản phẩm hiển thị.'}
+        </div>}
         {/* Breadcrumb */}
         <div className="flex items-center gap-1.5 text-xs text-gray-500 overflow-x-auto whitespace-nowrap">
           <Link href="/" className="hover:text-blue-600">Trang chủ</Link>
@@ -92,7 +97,9 @@ export default function ProductDetailPage() {
             </div>
             <span>•</span>
             <span className="text-green-600 font-semibold flex items-center gap-1">
-              <Check className="w-3.5 h-3.5" /> {selectedVariant.stockQuantity ? `${selectedVariant.stockQuantity} IMEI trong kho hệ thống` : 'Chưa có IMEI trong kho'}
+              <Check className="w-3.5 h-3.5" /> {product.simulated
+                ? `${selectedVariant.stockQuantity} máy trong kho mô phỏng`
+                : selectedVariant.stockQuantity ? `${selectedVariant.stockQuantity} IMEI trong kho hệ thống` : 'Chưa có IMEI trong kho'}
             </span>
           </div>
         </div>
@@ -102,11 +109,10 @@ export default function ProductDetailPage() {
           {/* CỘT 1: HÌNH ẢNH SẢN PHẨM (5 CỘT) */}
           <div className="lg:col-span-5 space-y-4">
             <div className="bg-white rounded-2xl border border-gray-200 p-6 flex items-center justify-center relative overflow-hidden shadow-sm">
-              <img
-                src={selectedVariant.image || product.thumbnail}
-                alt={product.name}
-                className="max-h-96 w-full object-contain transition-all duration-300"
-              />
+              {product.simulated ? <div className="flex h-64 w-full items-center justify-center rounded-xl bg-gray-50 text-sm text-gray-500">Sản phẩm chưa đăng ảnh</div>
+                : <img src={selectedVariant.image || product.thumbnail} alt={product.name}
+                  onError={(event) => { if (!event.currentTarget.src.endsWith('/demo-product.svg')) event.currentTarget.src = '/demo-product.svg'; }}
+                  className="max-h-96 w-full object-contain transition-all duration-300" />}
               {discountPercent > 0 && (
                 <div className="absolute top-4 left-4 bg-[#d0021b] text-white text-xs font-black px-2 py-1 rounded">
                   GIẢM {discountPercent}%
@@ -201,7 +207,7 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Các nút hành động mua hàng */}
-            <div className="space-y-2 pt-2">
+            {canBuy ? <div className="space-y-2 pt-2">
               {/* Nút MUA NGAY to rực rỡ */}
               <button
                 onClick={handleBuyNow}
@@ -229,7 +235,7 @@ export default function ProductDetailPage() {
                   <span className="text-[10px] text-gray-500">Mua kèm phụ kiện</span>
                 </button>
               </div>
-            </div>
+            </div> : <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Mẫu này đang dùng để tham khảo thông tin. Anh/chị có thể hỏi trợ lý AI ở góc phải về giá, phiên bản và mẫu tương tự.</div>}
 
             {/* Thông tin hỗ trợ & bảo hành */}
             <div className="bg-gray-50 rounded-xl p-3 text-xs text-gray-600 space-y-1.5">
@@ -243,7 +249,7 @@ export default function ProductDetailPage() {
               </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-red-600" />
-                <span>Quản lý bảo hành điện tử chính hãng theo số IMEI</span>
+                <span>{product.simulated ? 'Bảo hành mô phỏng không xác nhận cho giao dịch thật' : 'Quản lý bảo hành điện tử theo số IMEI'}</span>
               </div>
             </div>
           </div>

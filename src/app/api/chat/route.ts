@@ -8,6 +8,7 @@ import prisma from '@/lib/prisma';
 import { ALL_PROVINCES } from '@/data/provinces';
 import { CHAT_POLICIES } from '@/lib/chat-policies';
 import { CHAT_SALES_PLAYBOOK } from '@/lib/chat-sales-playbook';
+import { isListedOnWebsite } from '@/lib/website-catalog';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -684,6 +685,20 @@ function referencesFor(intent: Intent, data: Retrieved, message: string) {
     slug: product.slug, category: product.category.slug }));
 }
 
+function productLinksFor(intent: Intent, data: Retrieved, message: string) {
+  return referencesFor(intent, data, message).flatMap((reference) => {
+    const product = data.products.find((item) => item.slug === reference.slug);
+    if (!product?.isActive || product.id.startsWith('tgdd-prod-')) return [];
+    const listed = isListedOnWebsite(product.id);
+    const recordedStock = product.variants.some((variant) => variant.stockQuantity > 0);
+    const status = listed ? '' : recordedStock
+      ? isGenerated(product) ? ' — hàng tồn kho mô phỏng trong Supabase, chưa hiển thị ở danh mục 1.000 mẫu'
+        : ' — hàng trong kho dữ liệu Supabase, chưa hiển thị ở danh mục 1.000 mẫu'
+      : ' — chưa hiển thị ở danh mục và chưa xác nhận còn hàng';
+    return [`- [${reference.name}](/dien-thoai/${reference.slug})${status}`];
+  }).join('\n');
+}
+
 function money(value: number | { toString(): string }) {
   return `${Number(value).toLocaleString('vi-VN')}₫`;
 }
@@ -1070,7 +1085,7 @@ export async function POST(req: NextRequest) {
       alternatives.products = alternatives.products.filter((product) => product.slug !== selected.slug).slice(0, 2);
       const suggestions = alternatives.products.length ? ` Em có ${alternatives.products.length} lựa chọn rẻ hơn:\n${alternatives.products.map((product) => recommendationLine(product, need)).join('\n')}${alternatives.products.some(isGenerated) ? '\nGiá mẫu mô phỏng chỉ dùng cho đồ án.' : ''}`
         : ' Em chưa tìm thấy mẫu rẻ hơn cùng loại trong dữ liệu đang lưu.';
-      return NextResponse.json({ reply: `Dạ, em hiểu mức giá ${money(currentPrice)} của ${current?.name} còn cao với mình.${suggestions}\nAnh/chị muốn giới hạn ngân sách ở mức nào để em lọc sát hơn ạ?`,
+      return NextResponse.json({ reply: `Dạ, em hiểu mức giá ${money(currentPrice)} của ${current?.name} còn cao với mình.${suggestions}${alternatives.products.length ? `\nLiên kết:\n${productLinksFor('RECOMMEND', alternatives, cheaperQuery)}` : ''}\nAnh/chị muốn giới hạn ngân sách ở mức nào để em lọc sát hơn ạ?`,
         intent: 'RECOMMEND', actions: actionsFor('RECOMMEND', alternatives), references: referencesFor('RECOMMEND', alternatives, cheaperQuery),
         ...visualData('RECOMMEND', alternatives, cheaperQuery) });
     }
@@ -1173,7 +1188,7 @@ export async function POST(req: NextRequest) {
     const data = await retrieve(queryMessage, context, intent, catalogOffset, referenced?.name, referenced?.slug);
     if (switchesModel && data.products[0]) {
       data.products = data.products.slice(0, 1);
-      return NextResponse.json({ reply: `Dạ, mình chuyển sang ${data.products[0].name}. Anh/Chị muốn hỏi giá, màu, thông số hay tồn kho của mẫu này?`,
+      return NextResponse.json({ reply: `Dạ, mình chuyển sang ${data.products[0].name}.\n${productLinksFor('SPECS', data, queryMessage)}\nAnh/Chị muốn hỏi giá, màu, thông số hay tồn kho của mẫu này?`,
         intent: 'GENERAL', references: referencesFor('SPECS', data, queryMessage),
         actions: actionsFor('GENERAL', data), ...visualData('SPECS', data, queryMessage) });
     }
@@ -1190,7 +1205,7 @@ export async function POST(req: NextRequest) {
         const alternatives = await retrieve(altQuery, context, 'RECOMMEND');
         const suggested = alternatives.products.filter((product) => product.id !== current.id && Number(product.variants[0]?.salePrice || 0) >= price * 0.8).slice(0, 2);
         return NextResponse.json({
-          reply: `Dạ, em chưa ghi nhận IMEI còn trong kho ${data.region.label} cho phiên bản ${requestedVariants.map((variant) => `${variant.storage} ${variant.colorName}`).join(', ')} của ${current.name}.${suggested.length ? ` Em gợi ý mẫu cùng tầm giá để tham khảo:\n${suggested.map((product) => recommendationLine(product, [])).join('\n')}` : ''}${suggested.some(isGenerated) ? '\nGiá mẫu mô phỏng chỉ dùng cho đồ án; tồn kho cần kiểm tra riêng.' : ''}\nAnh/chị muốn em kiểm tra mẫu thay thế nào ạ?`,
+          reply: `Dạ, em chưa ghi nhận IMEI còn trong kho ${data.region.label} cho phiên bản ${requestedVariants.map((variant) => `${variant.storage} ${variant.colorName}`).join(', ')} của ${current.name}.${suggested.length ? ` Em gợi ý mẫu cùng tầm giá để tham khảo:\n${suggested.map((product) => recommendationLine(product, [])).join('\n')}` : ''}${suggested.some(isGenerated) ? '\nGiá mẫu mô phỏng chỉ dùng cho đồ án; tồn kho cần kiểm tra riêng.' : ''}\n${productLinksFor('GENERAL', { ...data, products: [current, ...suggested] }, queryMessage)}\nAnh/chị muốn em kiểm tra mẫu thay thế nào ạ?`,
           intent, references: [current, ...suggested].map((product) => ({ name: product.name.replace(/^\[Dữ liệu mẫu\]\s*/, ''), slug: product.slug, category: product.category.slug })),
           actions: actionsFor('INVENTORY', data), ...visualData('INVENTORY', data, queryMessage),
         });
@@ -1264,7 +1279,9 @@ export async function POST(req: NextRequest) {
           issueSummary: `Chatbot chưa tìm thấy: ${safeQuestion}`, severity: 'LOW', status: 'OPEN', assignedTeam: 'CHATBOT_GAP' } });
       } catch { /* Logging must not block customer answers. */ }
     }
-    return NextResponse.json({ reply: factual, intent, actions: actionsFor(intent, data), references: referencesFor(intent, data, queryMessage),
+    const productLinks = productLinksFor(intent, data, queryMessage);
+    return NextResponse.json({ reply: productLinks ? `${factual}\nLiên kết sản phẩm:\n${productLinks}` : factual,
+      intent, actions: actionsFor(intent, data), references: referencesFor(intent, data, queryMessage),
       ai: { configured: Boolean(process.env.GEMINI_API_KEY), used: Boolean(aiClassified || aiRanking.used), model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' },
       ...visualData(intent, data, queryMessage) });
   } catch (error) {
