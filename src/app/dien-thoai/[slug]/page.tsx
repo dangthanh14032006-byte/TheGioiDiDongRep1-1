@@ -70,7 +70,7 @@ export default function ProductDetailPage() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-4 space-y-4">
         {(product.simulated || product.listedOnWebsite === false) && <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-          {product.simulated ? 'Dữ liệu sản phẩm, giá và số lượng mô phỏng cho đồ án; không xác nhận hàng bán thực tế.'
+          {product.simulated ? 'Dữ liệu sản phẩm, giá và số lượng dùng cho đồ án; không xác nhận hàng bán thực tế.'
             : 'Mẫu này có trong kho dữ liệu Supabase nhưng chưa được đưa vào danh mục 1.000 sản phẩm hiển thị.'}
         </div>}
         {/* Breadcrumb */}
@@ -98,7 +98,7 @@ export default function ProductDetailPage() {
             <span>•</span>
             <span className="text-green-600 font-semibold flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> {product.simulated
-                ? `${selectedVariant.stockQuantity} máy trong kho mô phỏng`
+                ? `${selectedVariant.stockQuantity} máy ghi trong dữ liệu đồ án`
                 : selectedVariant.stockQuantity ? `${selectedVariant.stockQuantity} IMEI trong kho hệ thống` : 'Chưa có IMEI trong kho'}
             </span>
           </div>
@@ -249,7 +249,7 @@ export default function ProductDetailPage() {
               </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-red-600" />
-                <span>{product.simulated ? 'Bảo hành mô phỏng không xác nhận cho giao dịch thật' : 'Quản lý bảo hành điện tử theo số IMEI'}</span>
+                <span>{product.simulated ? 'Thông tin bảo hành của đồ án không xác nhận cho giao dịch thật' : 'Quản lý bảo hành điện tử theo số IMEI'}</span>
               </div>
             </div>
           </div>

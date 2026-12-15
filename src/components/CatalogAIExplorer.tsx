@@ -40,7 +40,7 @@ export function CatalogAIExplorer({ chatbotHref }: { chatbotHref: string }) {
         <div><h1 className="text-3xl font-bold">Danh mục Supabase cho chatbot</h1><p className="mt-1 text-sm text-slate-600">Tìm sản phẩm trên toàn bộ bảng Product, tải 20 mẫu mỗi trang.</p></div>
         <Link href={chatbotHref} className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white">Mở chatbot</Link>
       </div>
-      <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Dòng có nhãn “Mô phỏng” là dữ liệu tạo cho đồ án. Giá và số lượng của dòng này không xác nhận hàng bán thực tế hoặc tồn kho tại tỉnh/thành.</p>
+      <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Các dòng dữ liệu đồ án có giá và số lượng chỉ dùng để thử nghiệm, chưa xác nhận hàng bán thực tế hoặc tồn kho tại tỉnh/thành.</p>
       <form onSubmit={submit} className="mb-4 flex flex-wrap gap-2">
         <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={100} aria-label="Tìm sản phẩm" placeholder="Tên máy hoặc mã slug..." className="min-w-[220px] flex-1 rounded-lg border border-slate-300 bg-white px-4 py-3" />
         <select value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }} aria-label="Nhóm sản phẩm" className="rounded-lg border border-slate-300 bg-white px-4 py-3">
@@ -53,7 +53,7 @@ export function CatalogAIExplorer({ chatbotHref }: { chatbotHref: string }) {
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="bg-slate-50"><tr><th className="p-3">Sản phẩm</th><th className="p-3">Nhóm</th><th className="p-3">Giá trong bảng</th><th className="p-3">Số lượng ghi nhận</th><th className="p-3">Hỏi chatbot</th></tr></thead>
           <tbody>{(result?.products || []).map((item) => <tr key={item.slug} className="border-t border-slate-100 align-top">
-            <td className="p-3"><strong>{item.name}</strong><span className="block text-xs text-slate-500">{item.brand} · {item.variant || 'Chưa có phiên bản'}</span>{item.simulated && <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Mô phỏng</span>}</td>
+            <td className="p-3"><strong>{item.name}</strong><span className="block text-xs text-slate-500">{item.brand} · {item.variant || 'Chưa có phiên bản'}</span>{item.simulated && <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Dữ liệu đồ án</span>}</td>
             <td className="p-3">{categories.find(([slug]) => slug === item.category)?.[1] || item.category}</td>
             <td className="p-3 whitespace-nowrap">{item.price === null ? 'Chưa có' : `${item.price.toLocaleString('vi-VN')}₫`}</td>
             <td className="p-3">{item.stock === null ? 'Chưa có' : item.stock}</td>

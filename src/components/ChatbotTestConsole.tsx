@@ -119,7 +119,7 @@ export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { website
           </div>
         </div>
 
-        <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Danh mục Supabase có cả sản phẩm tạo hàng loạt cho đồ án. Chatbot ghi rõ những dòng mô phỏng; giá và số lượng của chúng không xác nhận hàng bán thực tế.</p>
+        <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Danh mục Supabase có cả sản phẩm tạo hàng loạt cho đồ án. Giá và số lượng trong dữ liệu đồ án không xác nhận hàng bán thực tế.</p>
         <div className="grid gap-5 lg:grid-cols-[310px_minmax(0,1fr)]">
           <aside className="rounded-xl bg-white border border-slate-200 p-4 h-fit">
             <h2 className="font-bold mb-3">Ngữ cảnh tư vấn</h2>

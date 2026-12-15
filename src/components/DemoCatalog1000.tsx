@@ -42,7 +42,7 @@ export function DemoCatalog1000({ items }: { items: DemoCatalogItem[] }) {
         </div>
         <Link href="/" className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white">Mở chatbot</Link>
       </div>
-      <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Toàn bộ sản phẩm, giá và tồn kho trên trang này là dữ liệu mô phỏng cho đồ án, không dùng để mua bán thật.</p>
+      <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Toàn bộ sản phẩm, giá và tồn kho trên trang này là dữ liệu đồ án, không dùng để mua bán thật.</p>
       <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
         <input value={search} onChange={(event) => updateSearch(event.target.value)} placeholder="Tìm mã, tên, màu hoặc cấu hình..." aria-label="Tìm sản phẩm mẫu" className="rounded-lg border border-slate-300 bg-white px-4 py-3" />
         <select value={category} onChange={(event) => updateCategory(event.target.value)} aria-label="Lọc nhóm sản phẩm" className="rounded-lg border border-slate-300 bg-white px-4 py-3">
