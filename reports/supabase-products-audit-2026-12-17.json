@@ -1,0 +1,330 @@
+{
+  "auditedAt": "2026-12-17T15:02:08.204Z",
+  "note": "Read-only audit. A recorded stockQuantity is not proof of a physical IMEI in stock. Legacy origin is not a verified assembly country.",
+  "productStatus": {
+    "total": 100000,
+    "active": 100000,
+    "inactive": 0,
+    "empty_name": 0,
+    "empty_description": 0,
+    "empty_slug": 0
+  },
+  "provenance": [
+    {
+      "data_group": "kiki-100k",
+      "products": 98984,
+      "active": 98984,
+      "project_flag": 98984,
+      "project_status": 98984,
+      "project_description": 98984,
+      "source_text": 98984,
+      "source_url": 0
+    },
+    {
+      "data_group": "tgdd-prod",
+      "products": 1000,
+      "active": 1000,
+      "project_flag": 1000,
+      "project_status": 1000,
+      "project_description": 1000,
+      "source_text": 1000,
+      "source_url": 0
+    },
+    {
+      "data_group": "other",
+      "products": 16,
+      "active": 16,
+      "project_flag": 16,
+      "project_status": 16,
+      "project_description": 16,
+      "source_text": 16,
+      "source_url": 0
+    }
+  ],
+  "categories": [
+    {
+      "slug": "dien-thoai",
+      "name": "Điện thoại",
+      "products": 21114,
+      "active": 21114
+    },
+    {
+      "slug": "laptop",
+      "name": "Laptop",
+      "products": 19835,
+      "active": 19835
+    },
+    {
+      "slug": "smartwatch",
+      "name": "Smartwatch",
+      "products": 19714,
+      "active": 19714
+    },
+    {
+      "slug": "phu-kien",
+      "name": "Phụ kiện",
+      "products": 19695,
+      "active": 19695
+    },
+    {
+      "slug": "tablet",
+      "name": "Tablet",
+      "products": 19642,
+      "active": 19642
+    }
+  ],
+  "brands": [
+    {
+      "slug": "apple",
+      "name": "Apple",
+      "products": 18855
+    },
+    {
+      "slug": "samsung",
+      "name": "Samsung",
+      "products": 17010
+    },
+    {
+      "slug": "xiaomi",
+      "name": "Xiaomi",
+      "products": 9309
+    },
+    {
+      "slug": "lenovo",
+      "name": "Lenovo",
+      "products": 6917
+    },
+    {
+      "slug": "oppo",
+      "name": "OPPO",
+      "products": 5708
+    },
+    {
+      "slug": "garmin",
+      "name": "Garmin",
+      "products": 3944
+    },
+    {
+      "slug": "dell",
+      "name": "Dell",
+      "products": 3912
+    },
+    {
+      "slug": "hp",
+      "name": "HP",
+      "products": 3878
+    },
+    {
+      "slug": "anker",
+      "name": "Anker",
+      "products": 3655
+    },
+    {
+      "slug": "jbl",
+      "name": "JBL",
+      "products": 3504
+    },
+    {
+      "slug": "amazfit",
+      "name": "Amazfit",
+      "products": 3294
+    },
+    {
+      "slug": "huawei",
+      "name": "Huawei",
+      "products": 3294
+    },
+    {
+      "slug": "asus",
+      "name": "ASUS",
+      "products": 3273
+    },
+    {
+      "slug": "ugreen",
+      "name": "UGREEN",
+      "products": 3045
+    },
+    {
+      "slug": "baseus",
+      "name": "Baseus",
+      "products": 3045
+    },
+    {
+      "slug": "vivo",
+      "name": "vivo",
+      "products": 2570
+    },
+    {
+      "slug": "acer",
+      "name": "Acer",
+      "products": 2454
+    },
+    {
+      "slug": "realme",
+      "name": "realme",
+      "products": 2333
+    },
+    {
+      "slug": "logitech",
+      "name": "Logitech",
+      "products": 0
+    },
+    {
+      "slug": "honor",
+      "name": "HONOR",
+      "products": 0
+    },
+    {
+      "slug": "belkin",
+      "name": "Belkin",
+      "products": 0
+    }
+  ],
+  "variants": {
+    "total": 102001,
+    "products_with_variant": 100000,
+    "active": 102001,
+    "zero_or_negative_price": 0,
+    "below_100k": 0,
+    "above_50m": 0,
+    "original_below_sale": 0,
+    "positive_stock_rows": 102001,
+    "recorded_stock_sum": "2899108",
+    "empty_color": 0,
+    "empty_storage": 0,
+    "min_price": "590000.00",
+    "max_price": "48490000.00"
+  },
+  "imeis": [
+    {
+      "status": "IN_STOCK",
+      "imeis": 15201
+    },
+    {
+      "status": "SOLD",
+      "imeis": 801
+    }
+  ],
+  "origin": {
+    "legacy_origin": 98984,
+    "manufacturing_country": 0,
+    "manufacturing_source_url": 0,
+    "verified_manufacturing_pair": 0
+  },
+  "specs": {
+    "screen": 1016,
+    "battery": 1016,
+    "ram": 1016,
+    "cpu_or_chip": 1016,
+    "camera": 16,
+    "charging": 0,
+    "heart_rate": 0,
+    "water_resistance": 0
+  },
+  "nameQuality": {
+    "repeated_brand_prefix": 15869
+  },
+  "variantGroups": [
+    {
+      "data_group": "kiki-100k",
+      "variants": 98984,
+      "recorded_stock_sum": "2880734"
+    },
+    {
+      "data_group": "tgdd-prod",
+      "variants": 3000,
+      "recorded_stock_sum": "18000"
+    },
+    {
+      "data_group": "other",
+      "variants": 17,
+      "recorded_stock_sum": "374"
+    }
+  ],
+  "imeiGroups": [
+    {
+      "data_group": "tgdd-prod",
+      "in_stock_imeis": 15200,
+      "sold_imeis": 800
+    },
+    {
+      "data_group": "other",
+      "in_stock_imeis": 1,
+      "sold_imeis": 1
+    }
+  ],
+  "duplicateBrandNames": [
+    {
+      "id": "kiki-100k-dien-thoai-10000",
+      "name": "Xiaomi Xiaomi 14 1TB - Bạc - Phiên bản 4",
+      "brand": "Xiaomi",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-10001",
+      "name": "Xiaomi Xiaomi 14 Ultra 64GB - Đen - Phiên bản 4",
+      "brand": "Xiaomi",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-10002",
+      "name": "Xiaomi Xiaomi 14 Ultra 64GB - Trắng - Phiên bản 4",
+      "brand": "Xiaomi",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-10003",
+      "name": "Xiaomi Xiaomi 14 Ultra 64GB - Xanh dương - Phiên bản 4",
+      "brand": "Xiaomi",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100036",
+      "name": "Xiaomi Xiaomi 13T 64GB - Xanh lá",
+      "brand": "Xiaomi",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100037",
+      "name": "Xiaomi Xiaomi 14 128GB - Tím",
+      "brand": "Xiaomi",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100038",
+      "name": "Xiaomi Xiaomi 14 Ultra 256GB - Vàng",
+      "brand": "Xiaomi",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-10004",
+      "name": "Xiaomi Xiaomi 14 Ultra 64GB - Xanh lá - Phiên bản 4",
+      "brand": "Xiaomi",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100042",
+      "name": "OPPO OPPO A18 128GB - Trắng",
+      "brand": "OPPO",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100043",
+      "name": "OPPO OPPO A38 256GB - Xanh dương",
+      "brand": "OPPO",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100044",
+      "name": "OPPO OPPO A58 512GB - Xanh lá",
+      "brand": "OPPO",
+      "category": "dien-thoai"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100045",
+      "name": "OPPO OPPO A60 1TB - Tím",
+      "brand": "OPPO",
+      "category": "dien-thoai"
+    }
+  ]
+}
