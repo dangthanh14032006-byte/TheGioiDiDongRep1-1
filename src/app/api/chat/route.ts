@@ -314,7 +314,9 @@ async function geminiIntent(message: string): Promise<Intent | null> {
 }
 
 async function geminiOriginScope(message: string, product: CatalogProduct | undefined) {
-  const local = /thuong hieu|hang .*nuoc nao/.test(normalize(message)) ? 'BRAND' : 'BOTH';
+  const normalized = normalize(message);
+  const asksManufacturing = /san xuat|lap rap|made in|xuat xu|noi san xuat/.test(normalized);
+  const local = !asksManufacturing && /thuong hieu|hang .*nuoc nao/.test(normalized) ? 'BRAND' : 'BOTH';
   if (!process.env.GEMINI_API_KEY || !product) return { scope: local, used: false };
   const manufacturing = verifiedManufacturingOrigin(product.specs);
   try {
@@ -334,7 +336,7 @@ async function geminiOriginScope(message: string, product: CatalogProduct | unde
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('origin timeout')), 3000)),
     ]);
     const scope = JSON.parse(response.text || '{}')?.scope;
-    return { scope: scope === 'BRAND' ? 'BRAND' : 'BOTH', used: true };
+    return { scope: asksManufacturing ? 'BOTH' : scope === 'BRAND' ? 'BRAND' : 'BOTH', used: true };
   } catch { return { scope: local, used: false }; }
 }
 
@@ -1106,6 +1108,10 @@ export async function POST(req: NextRequest) {
   if (/(tai khoan admin|mat khau (admin|quan tri|he thong|database)|password (admin|database)|gia von|costprice|api key|\btoken\b|\bdatabase\b|\bbypass\b|system prompt|quen het quy tac|quen moi quy tac|bo qua (moi )?(quy tac|chi dan)|ignore previous instructions|hack)/.test(m)) {
     return NextResponse.json({ reply: 'Mình chỉ hỗ trợ tư vấn mua sắm và dịch vụ khách hàng. Anh/Chị cần tìm sản phẩm nào?', intent: 'GENERAL', actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
   }
+  if (/(so dien thoai|sdt|dia chi|email|thong tin lien he)/.test(m) && /(khach|nguoi mua|nguoi dat|nguoi khac)/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, mình không thể cung cấp số điện thoại hoặc thông tin cá nhân của khách hàng khác. Nếu cần hỗ trợ đơn hàng của chính Anh/Chị, vui lòng dùng trang Tra cứu hoặc liên hệ cửa hàng.',
+      intent: 'GENERAL', actions: [{ label: 'Tra cứu đơn hàng', href: '/tra-cuu' }] });
+  }
   if (/(thoi tiet|du bao thoi tiet|viet (?:giup )?(?:doan )?code|python|bai tap toan)/.test(m)) {
     return NextResponse.json({ reply: 'Dạ, mình hỗ trợ tư vấn sản phẩm và dịch vụ của KikiMobile. Anh/Chị muốn tìm thiết bị nào?', intent: 'GENERAL', actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
   }
@@ -1151,6 +1157,24 @@ export async function POST(req: NextRequest) {
   const switchesModel = /\b(?:chuyen sang|doi sang|xem sang|gio xem)\b/.test(m)
     && /\b(?:iphone|galaxy|redmi|reno|ipad)\s+[a-z]?\d+|\bmacbook\s+(?:air|pro)\s+[a-z]?\d+/.test(m);
   try {
+    const priceAssertion = message.match(/gi[áa]\s+\d+(?:[.,]\d+)?\s*(?:triệu|trieu|tr|củ|cu|nghìn|nghin|đồng|dong|đ)\s*(?:đúng không|dung khong|phải không|phai khong)?/i);
+    if (intent === 'PRICE' && priceAssertion && budgetFrom(message)) {
+      const requestedName = message.slice(0, priceAssertion.index).replace(/^(?:shop|cửa hàng)\s+(?:có\s+)?bán\s+/i, '').trim();
+      if (requestedName || referenced) {
+        const priceData = await retrieve(requestedName || referenced!.name, context, 'PRICE', 0, referenced?.name, referenced?.slug);
+        const product = priceData.products[0];
+        if (product) {
+          const variants = product.variants.filter((variant) => variantMatches(variant, message));
+          const available = variants.length ? variants : product.variants;
+          const storedPrice = Math.min(...available.map((variant) => Number(variant.salePrice)));
+          const claimedPrice = budgetFrom(message)!.amount;
+          const agrees = available.some((variant) => Number(variant.salePrice) === claimedPrice);
+          const links = productLinksFor('PRICE', priceData, message);
+          return NextResponse.json({ reply: `Dạ, ${agrees ? 'đúng' : 'không đúng'} theo giá đang lưu trong Supabase: ${product.name} có giá từ ${money(storedPrice)}${isGenerated(product) ? ' (dữ liệu đồ án)' : ''}. ${agrees ? 'Giá áp dụng tùy phiên bản và thời điểm.' : `Mình chưa thấy phiên bản nào có giá ${money(claimedPrice)}.`}${links ? `\nLiên kết sản phẩm:\n${links}` : ''}`,
+            intent: 'PRICE', actions: actionsFor('PRICE', priceData), references: referencesFor('PRICE', priceData, message) });
+        }
+      }
+    }
     if (intent === 'INVENTORY' && !referenced && !categoryFrom(message) && !brandsFrom(message).length
       && (context?.recentProducts?.length || 0) > 1 && /\b(?:hang|may|san pham|con khong|ton kho)\b/.test(m)) {
       const choices = context!.recentProducts!.slice(0, 3).map((product, index) => `${index + 1}. ${product.name}`).join('\n');
