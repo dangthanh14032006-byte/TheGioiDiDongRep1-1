@@ -185,7 +185,7 @@ function brandsFrom(message: string) {
     apple: /apple|iphone|ipad|macbook|airpods/, samsung: /samsung|galaxy/,
     xiaomi: /xiaomi|redmi/, oppo: /oppo|reno/, vivo: /\bvivo\b/,
     realme: /realme/, asus: /asus/, dell: /\bdell\b/, hp: /\bhp\b/,
-    lenovo: /lenovo/, acer: /acer/, huawei: /huawei/, anker: /anker/,
+    lenovo: /lenovo/, acer: /acer/, huawei: /huawei/, honor: /honor/, oneplus: /oneplus|one plus/, anker: /anker/,
     baseus: /baseus/, ugreen: /ugreen/, logitech: /logitech/, jbl: /\bjbl\b/,
     belkin: /belkin/, garmin: /garmin/, amazfit: /amazfit/,
   };
@@ -194,9 +194,15 @@ function brandsFrom(message: string) {
 
 const CHINESE_BRANDS = ['xiaomi', 'oppo', 'vivo', 'realme', 'huawei', 'lenovo', 'honor', 'oneplus'];
 
+function requestsChineseBrand(message: string) {
+  const m = normalize(message);
+  if (!/\btrung\s+quoc\b/.test(m)) return false;
+  return !/\b(?:khong|tranh)\s+(?:(?:muon|thich|chon|mua|lay|can|phai|la|co|dung)\s+)?(?:(?:hang|may|san pham|thuong hieu)\s+)?(?:cua\s+)?trung\s+quoc\b/.test(m);
+}
+
 function requestedBrandFilter(message: string) {
   const explicit = brandsFrom(message);
-  if (!/(?:hang|thuong hieu)\s+trung\s+quo+c/.test(normalize(message))) return explicit;
+  if (!requestsChineseBrand(message)) return explicit;
   const matching = explicit.filter((slug) => CHINESE_BRANDS.includes(slug));
   return explicit.length ? matching.length ? matching : ['__no_matching_brand__'] : CHINESE_BRANDS;
 }
@@ -474,9 +480,10 @@ async function rankedNamedProductIds(terms: string[], category: string | undefin
 }
 
 async function retrieve(message: string, context: z.infer<typeof inputSchema>['context'], intent: Intent, offset = 0, lookupName?: string, lookupSlug?: string, expandCatalog = false) {
-  const pageCategory = context?.currentPath?.match(/[?&]category=(dien-thoai|laptop|tablet|phu-kien|smartwatch)(?:&|$)/)?.[1];
-  const countryBrandRequest = /(?:hang|thuong hieu)\s+trung\s+quo+c/.test(normalize(message));
-  const category = categoryFrom(message) || (intent === 'RECOMMEND' ? pageCategory || (countryBrandRequest ? undefined : 'dien-thoai') : undefined);
+  const pageCategory = context?.currentPath?.match(/[?&]category=(dien-thoai|laptop|tablet|phu-kien|smartwatch)(?:&|$)/)?.[1]
+    || (context?.currentPath?.startsWith('/dien-thoai') ? 'dien-thoai' : undefined);
+  const countryBrandRequest = requestsChineseBrand(message);
+  const category = categoryFrom(message) || (intent === 'RECOMMEND' ? pageCategory || 'dien-thoai' : undefined);
   const brands = requestedBrandFilter(message);
   const budget = budgetFrom(message);
   const requestedStorage = normalize(message).match(/\b\d+\s*(?:gb|tb)\b/)?.[0].replace(/\s+/g, '');
@@ -678,6 +685,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
     });
     products = [...diverse, ...products.filter((product) => !diverse.includes(product))];
   }
+  if (countryBrandRequest) products = products.filter((product) => CHINESE_BRANDS.includes(product.brand.slug));
   const selected = products.slice(0, consultSearch ? 15 : budget && terms.length === 0 ? 8 : 5);
   const nearestVariant = budget && !selected.length && !wantsDemo && budget.direction !== 'min'
     ? await prisma.productVariant.findFirst({
@@ -945,7 +953,9 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
   }
   if (intent === 'WARRANTY') return 'Anh/Chị có thể tra cứu bảo hành theo IMEI tại trang Tra cứu. Gửi mã IMEI 15 chữ số nếu muốn mình kiểm tra trạng thái đang lưu.';
   if (!data.products.length) {
-    if (intent === 'RECOMMEND') return `Dạ, mình chưa tìm được ${data.category === 'laptop' ? 'laptop' : 'sản phẩm'} khớp các điều kiện Anh/Chị nêu trong dữ liệu hiện có. Anh/Chị cho mình biết mức ngân sách tối đa để mình tìm lựa chọn gần nhất nhé.`;
+    if (intent === 'RECOMMEND') return requestsChineseBrand(message)
+      ? 'Dạ, em chưa tìm được mẫu thuộc thương hiệu Trung Quốc phù hợp với ngân sách và loại máy Anh/Chị hỏi trong Supabase. Anh/Chị muốn đổi mức giá hoặc hãng cụ thể để em tìm tiếp ạ?'
+      : `Dạ, mình chưa tìm được ${data.category === 'laptop' ? 'laptop' : 'sản phẩm'} khớp các điều kiện Anh/Chị nêu trong dữ liệu hiện có. Anh/Chị cho mình biết mức ngân sách tối đa để mình tìm lựa chọn gần nhất nhé.`;
     if (data.budget) {
       const direction = data.budget.direction === 'min' ? 'từ' : data.budget.direction === 'range' ? `từ ${money(data.budget.min)} đến` : 'không quá';
       const nearest = data.nearest?.variants[0];
@@ -998,7 +1008,7 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
       : data.needs.length ? 'Anh/Chị muốn xem kỹ mẫu nào ạ?' : 'Anh/Chị ưu tiên pin, camera hay hiệu năng ạ?';
     const tiers = !data.budget && !lowPrice && picks.length === 3 && !data.terms.length;
     const intro = `Dạ, ${range ? `với ngân sách ${range}, ` : ''}em gợi ý ${picks.length} mẫu${tiers ? ' ở ba mức giá: tiết kiệm, cân bằng và cao cấp' : ''}:`;
-    const countryNote = /(?:hang|thuong hieu)\s+trung\s+quo+c/.test(normalize(message))
+    const countryNote = requestsChineseBrand(message)
       ? '\nMình lọc theo thương hiệu; dữ liệu chưa xác nhận nơi sản xuất của từng máy.' : '';
     return `${intro}\n${picks.map((product) => recommendationLine(product, data.needs)).join('\n')}${note}${countryNote}\n${next}`;
   }
@@ -1122,6 +1132,7 @@ export async function POST(req: NextRequest) {
         : /\b(con hang|con may|ton kho)\b/.test(m) || /\bcon\b.*\bkhong\b/.test(m) ? 'INVENTORY' : null
     : !referenced && !brandsFrom(message).length && !categoryFrom(message)
       && ((classified === 'GENERAL' && needsFrom(message).length && (previousProductQuestion || rememberedBudget))
+        || (classified === 'GENERAL' && requestsChineseBrand(message) && Boolean(rememberedBudget))
         || (classified === 'PRICE' && budgetRefinement && (previousProductQuestion || rememberedNeed))) ? 'RECOMMEND' : null;
   const moreProducts = asksForMoreProducts(message);
   const aiClassified = classified === 'GENERAL' && !contextualIntent && !priceConcern && !moreProducts ? await geminiIntent(message) : null;
@@ -1171,7 +1182,9 @@ export async function POST(req: NextRequest) {
         compact: 'gọn nhẹ', charging: 'sạc nhanh', dualSim: '2 SIM', longevity: 'dùng lâu',
         heartRate: 'nhịp tim', noiseCancel: 'chống ồn', speaker: 'loa bluetooth', gift: 'mua tặng' };
       const needPhrase = rememberedNeed ? needsFrom(rememberedNeed.content).map((need) => needWords[need]).filter(Boolean).join(' ') : '';
-      const catalogQuery = [categoryNames[category], chosenBrand, budgetPhrase, needPhrase].filter(Boolean).join(' ');
+      const previousChineseBrand = (history || []).slice().reverse().find((entry) => entry.role === 'user' && requestsChineseBrand(entry.content));
+      const countryPhrase = !chosenBrand && (requestsChineseBrand(message) || Boolean(previousChineseBrand)) ? 'thương hiệu Trung Quốc' : '';
+      const catalogQuery = [categoryNames[category], chosenBrand, budgetPhrase, needPhrase, countryPhrase].filter(Boolean).join(' ');
       const seenSlugs = new Set([...(context?.recentProducts || []).map((product) => product.slug),
         ...(history || []).filter((entry) => entry.role === 'model')
           .flatMap((entry) => Array.from(entry.content.matchAll(/\/dien-thoai\/([a-z0-9-]+)/g), (match) => match[1]))]);
