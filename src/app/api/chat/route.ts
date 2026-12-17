@@ -49,10 +49,11 @@ function normalize(value: string) {
 
 function classify(message: string): Intent {
   const m = normalize(message);
+  if (/(may moi mua.*(?:sap nguon|hong|loi|khong len)|pin tut rat nhanh|man hinh bi soc|giao nham|dat \d+ ngay chua thay giao|bao hanh.*chua tra may|nhan vien tu van sai|doi hoan tien|lam an kieu gi|tru tien 2 lan|hop hang bi mop|boc seal|nong ran khi sac|bot nay ngu)/.test(m)) return 'COMPLAINT';
   if (/(gia trung binh|gia thi truong|gia ban le)/.test(m)) return 'EXTERNAL_PRICE';
   if (/(the gioi di dong|tgdd|cellphones|fpt shop)/.test(m) && /(gia|bao nhieu|khuyen mai|giam gia)/.test(m)) return 'EXTERNAL_PRICE';
   if (/(xuat xu|noi san xuat|san xuat o dau|lap rap o dau|made in|hang nuoc nao|thuong hieu nuoc nao|cua nuoc nao|nuoc nao san xuat)/.test(m)) return 'ORIGIN';
-  if (/(khieu nai|phan anh|lua dao|gap nhan vien|tong dai|ho tro khan|buc minh)/.test(m)) return 'COMPLAINT';
+  if (/(khieu nai|phan anh|lua dao|gap nhan vien|gap nguoi that|tong dai|ho tro khan|buc minh)/.test(m)) return 'COMPLAINT';
   if (/(gio hang|trong gio)/.test(m)) return 'CART';
   if (/(thu cu|doi may cu|may cu.*doi|doi.*may moi|bu them bao nhieu)/.test(m)) return 'TRADE_IN';
   if (/(chuyen (danh ba|du lieu|anh|hinh)|sao luu|chep du lieu)/.test(m)) return 'DATA_TRANSFER';
@@ -68,9 +69,13 @@ function classify(message: string): Intent {
   if (/(danh gia|review|nhan xet|uu nhuoc|co tot khong)/.test(m)) return 'REVIEWS';
   if (/tra gop/.test(m)) return 'INSTALLMENT';
   if (/(khuyen mai|uu dai|giam gia|giam them|voucher|ma giam)/.test(m)) return 'PROMOTION';
-  if (/so sanh|co nen mua.*thay vi|iphone.*android.*cung gia/.test(m)) return 'COMPARE';
-  const choosing = /(nen mua|tu van|goi y|liet ke|phu hop|chon gi|may nao|mau nao|loai nao|co may nao|minh can|muon mua|muon doi may|doi may|mua tang)/.test(m);
+  if (/so sanh|co nen mua.*thay vi|iphone.*android.*cung gia/.test(m)
+    || /\b(?:iphone|galaxy|redmi(?:\s+note)?|reno|xiaomi|vivo|realme|oppo(?:\s+reno)?|samsung)\s+[a-z]?\d+.*\bhay\b.*\b(?:iphone|galaxy|redmi(?:\s+note)?|reno|xiaomi|vivo|realme|oppo(?:\s+reno)?|samsung)\s+[a-z]?\d+/.test(m)) return 'COMPARE';
+  const choosing = /(nen mua|tu van|goi y|liet ke|phu hop|chon gi|may nao|con nao|mau nao|loai nao|co may nao|co con nao|minh can|muon mua|muon doi may|doi may|mua tang|mua cho)/.test(m);
   if ((budgetFrom(message) && (needsFrom(message).length || choosing)) || (choosing && needsFrom(message).length)
+    || (budgetFrom(message) && /dien thoai|laptop|tablet|dong ho|tai nghe|\bmay\b|ngan sach/.test(m) && !/^(?:gia|bao nhieu tien)/.test(m))
+    || (/\b(?:re hon|gia thap hon)\b/.test(m) && /duoc khong|chut|mau|may/.test(m))
+    || (brandsFrom(message).length > 0 && needsFrom(message).length > 0 && /co con nao|con nao/.test(m))
     || (budgetFrom(message) && /\b\d+\s+mau\b/.test(m) && /san pham|dien thoai|laptop|tablet|dong ho|tai nghe/.test(m))
     || (categoryFrom(message) && needsFrom(message).length && /\bnao\b/.test(m) && !/\b(nay|do)\b/.test(m))
     || /(mua tang|4.?5 nam khong lag)/.test(m)) return 'RECOMMEND';
@@ -262,7 +267,7 @@ function modelKey(name: string) {
     .trim();
 }
 
-type Need = 'camera' | 'video' | 'gaming' | 'battery' | 'senior' | 'office' | 'waterproof' | 'compact' | 'charging' | 'dualSim' | 'longevity' | 'heartRate' | 'noiseCancel' | 'speaker' | 'gift';
+type Need = 'camera' | 'video' | 'gaming' | 'battery' | 'senior' | 'office' | 'waterproof' | 'compact' | 'charging' | 'dualSim' | 'longevity' | 'heartRate' | 'noiseCancel' | 'speaker' | 'gift' | 'storage';
 function needsFrom(message: string): Need[] {
   const m = normalize(message).replace(/khong\s+(?:can\s+)?(?:choi\s+game|gaming)/g, '');
   return (Object.entries({
@@ -271,7 +276,7 @@ function needsFrom(message: string): Need[] {
     gaming: /choi game|gaming|hieu nang/,
     battery: /pin trau|pin lau|thoi luong pin|sac du phong|pin du phong/,
     senior: /nguoi lon tuoi|nguoi gia|bo me|ong ba|de su dung|de dung|man to/,
-    office: /van phong|hoc tap|lam viec|sinh vien/,
+    office: /van phong|hoc tap|lam viec|sinh vien|hoc sinh/,
     waterproof: /chong nuoc|di mua|ip67|ip68/,
     compact: /gon nhe|tay nho|nho gon|may gon/,
     charging: /sac nhanh|sac nhanh nhat|toc do sac/,
@@ -281,6 +286,7 @@ function needsFrom(message: string): Need[] {
     noiseCancel: /chong on|anc/,
     speaker: /loa bluetooth|da ngoai|am luong|loa to/,
     gift: /mua tang|qua tang|sinh nhat|dep dep/,
+    storage: /luu nhieu anh|luu nhieu video|bo nho lon|dung luong lon/,
   }) as [Need, RegExp][]).filter(([, pattern]) => pattern.test(m)).map(([need]) => need);
 }
 
@@ -340,7 +346,7 @@ async function geminiOriginScope(message: string, product: CatalogProduct | unde
   } catch { return { scope: local, used: false }; }
 }
 
-function needEvidence(product: { specs: Prisma.JsonValue; highlights: string[]; name: string; variants?: Array<{ colorName: string }> }, need: Need) {
+function needEvidence(product: { specs: Prisma.JsonValue; highlights: string[]; name: string; variants?: Array<{ colorName: string; storage?: string }> }, need: Need) {
   const specs = product.specs && typeof product.specs === 'object' && !Array.isArray(product.specs)
     ? product.specs as Record<string, unknown> : {};
   const value = (field: string) => typeof specs[field] === 'string' && !/mẫu|không áp dụng/i.test(String(specs[field])) ? String(specs[field]) : '';
@@ -363,10 +369,14 @@ function needEvidence(product: { specs: Prisma.JsonValue; highlights: string[]; 
     case 'noiseCancel': return /chống ồn|chong on|\bANC\b/i.test(highlights) ? highlights.match(/[^;]*?(?:chống ồn|chong on|\bANC\b)[^;]*/i)?.[0] || '' : '';
     case 'speaker': return /\b\d+\s*W\b/i.test(highlights) ? highlights.match(/\b\d+\s*W\b/i)?.[0] || '' : '';
     case 'gift': return product.variants?.[0]?.colorName ? `Màu: ${product.variants[0].colorName}` : '';
+    case 'storage': {
+      const capacity = product.variants?.find((variant) => /(?:[2-9]\d{2}|\d{4})\s*GB|\d+\s*TB/i.test(variant.storage || ''))?.storage;
+      return capacity ? `Bộ nhớ: ${capacity}` : '';
+    }
   }
 }
 
-function needScore(product: { specs: Prisma.JsonValue; highlights: string[]; name: string; variants?: Array<{ colorName: string }> }, needs: Need[]) {
+function needScore(product: { specs: Prisma.JsonValue; highlights: string[]; name: string; variants?: Array<{ colorName: string; storage?: string }> }, needs: Need[]) {
   return needs.reduce((score, need) => {
     const evidence = needEvidence(product, need);
     if (!evidence) return score;
@@ -497,10 +507,15 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
   const searchable = subject.replace(/\b(?:6|9|12|18|24)\s*thang\b/g, '').replace(/\b(?:0|10|20|30|40|50)\s*%\s*(?:tra truoc|dat coc)/g, '')
     .replace(/\b\d+\s*(?:gb|tb)\b/g, '').replace(/(?:mau\s+)?(?:titan\s+)?(?:sa mac|tu nhien|den|trang|xanh|do|vang|hong|tim|bac|xam)\b/g, '')
     .replace(/\b(?:pin|sac|man hinh|ram|chip|camera|thong so|cau hinh|bao nhieu|nhanh)\b/g, '');
+  const comparisonNames = intent === 'COMPARE' ? searchable.split(/\s+(?:voi|vs|va|hay)\s+/)
+    .map((part) => part.match(/\b(?:iphone|galaxy|redmi(?:\s+note)?|reno|xiaomi|vivo|realme|oppo(?:\s+reno)?|samsung)\s+[a-z]?\d+[a-z0-9]*/)?.[0]
+      ?.replace(/\breno\s+(\d+)/, 'reno$1'))
+    .filter((name): name is string => Boolean(name)) : [];
   const explicitModel = normalize(searchable).match(/\b(?:iphone|galaxy|redmi|reno|macbook|inspiron|thinkpad|vivobook|ideapad|tuf)\s+(?:(?:air|pro|max|ultra|note|gaming)\s+){0,2}[a-z]?\d+[a-z0-9]*/)?.[0];
   const terms = lookupName ? termsFrom(lookupName)
     : intent === 'RECOMMEND' ? explicitModel ? termsFrom(explicitModel) : []
-      : budget && !explicitModel ? [] : termsFrom(searchable);
+      : comparisonNames.length === 2 ? termsFrom(comparisonNames.join(' '))
+        : budget && !explicitModel ? [] : termsFrom(searchable);
   const wantsDemo = /du lieu mau|kiki-demo-|tgdd-|import-5000-/.test(normalize(message)) || /#\s*\d+/.test(message)
     || /^(kiki-demo-|tgdd-|import-5000-)/.test(context?.productSlug || '');
   const region = regionFrom(message, context?.region, city?.name || context?.city);
@@ -511,7 +526,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
     ...(brands.length ? { brand: { slug: { in: brands } } } : {}),
   };
   const priceFilter = budget?.direction === 'min' ? { gte: budget.amount } : { gt: 0, ...(budget ? { lte: budget.amount, ...(budget.direction === 'range' ? { gte: budget.min } : {}) } : {}) };
-  const comparisons = intent === 'COMPARE' && /(so sanh|\bvoi\b|\bvs\b)/.test(normalize(message));
+  const comparisons = intent === 'COMPARE' && (comparisonNames.length === 2 || /(so sanh|\bvoi\b|\bvs\b)/.test(normalize(message)));
   const nameFilter: Prisma.ProductWhereInput = terms.length
     ? comparisons ? { OR: terms.map((term) => ({ name: { contains: term, mode: 'insensitive' } })) }
       : { AND: terms.map((term) => ({ name: { contains: term, mode: 'insensitive' } })) }
@@ -566,7 +581,27 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
     : [];
   const namedRanked = !wantsDemo && !usesCurrentProduct && terms.length > 0;
   if (!wantsDemo && products.length === 0 && !usesCurrentProduct && !consultSearch) {
-    if (namedRanked) {
+    if (comparisonNames.length === 2) {
+      const modelCandidates = await Promise.all(comparisonNames.map(async (name) => {
+        const matchingWhere: Prisma.ProductWhereInput = { ...baseWhere,
+          name: { contains: name, mode: 'insensitive' },
+          variants: { some: { isActive: true, salePrice: priceFilter } } };
+        const sameModel = (product: CatalogProduct) => {
+          const suffix = normalize(product.name).split(name)[1] || '';
+          return !/^\s+(?:pro|max|plus|ultra)\b/.test(suffix);
+        };
+        const curatedMatches = await prisma.product.findMany({ where: { ...matchingWhere, NOT: { OR: [
+          { id: { startsWith: 'kiki-100k-' } }, { id: { startsWith: 'tgdd-prod-' } },
+          { name: { startsWith: '[Dữ liệu mẫu]' } },
+        ] } }, include: activeInclude, take: 12 });
+        const exactCurated = curatedMatches.filter(sameModel);
+        return exactCurated.length ? exactCurated : (await prisma.product.findMany({
+          where: matchingWhere, include: activeInclude, take: 24,
+        })).filter(sameModel);
+      }));
+      products = modelCandidates.map((candidates) => candidates.sort((a, b) => sourceRank(a) - sourceRank(b)
+        || a.name.length - b.name.length)[0]).filter((product): product is CatalogProduct => Boolean(product));
+    } else if (namedRanked) {
       const ids = await rankedNamedProductIds(terms, category, brands, budget, comparisons, offset, requestedStorage);
       const matches = ids.length ? await prisma.product.findMany({ where: { id: { in: ids } }, include: productInclude }) : [];
       const positions = new Map(ids.map((id, index) => [id, index]));
@@ -598,7 +633,8 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
     if (exactNames.length) products = exactNames;
   }
   if (comparisons && products.length) {
-    const parts = searchable.replace(/^\s*so sanh\s*/, '').split(/\s+(?:voi|vs|va)\s+/).map((part) => termsFrom(part));
+    const parts = comparisonNames.length === 2 ? comparisonNames.map((name) => termsFrom(name))
+      : searchable.replace(/^\s*so sanh\s*/, '').split(/\s+(?:voi|vs|va|hay)\s+/).map((part) => termsFrom(part));
     if (parts.length === 2 && parts.every((part) => part.length)) {
       const chosen = parts.map((part) => products
         .filter((product) => part.every((term) => normalize(`${product.name} ${product.brand.name}`).includes(term)))
@@ -769,7 +805,11 @@ function money(value: number | { toString(): string }) {
 
 function productLine(product: CatalogProduct) {
   const variant = product.variants[0];
-  return `- ${product.name}${variant ? `: từ ${money(variant.salePrice)}` : ''}${isGenerated(product) ? ' (giá trong dữ liệu đồ án từ Supabase)' : ''}`;
+  const categoryNames: Record<string, string> = { 'dien-thoai': 'Điện thoại', laptop: 'Laptop', tablet: 'Tablet', 'phu-kien': 'Phụ kiện', smartwatch: 'Smartwatch' };
+  const categoryName = product.category?.slug ? ` [${categoryNames[product.category.slug] || product.category.slug}]` : '';
+  const priceText = variant ? `: từ ${money(variant.salePrice)}` : ': Chưa có giá';
+  const statusText = isGenerated(product) ? ' (Trạng thái: Dữ liệu đồ án từ Supabase)' : ' (Trạng thái: Dữ liệu danh mục từ Supabase)';
+  return `- ${product.name}${categoryName}${priceText}${statusText}`;
 }
 
 function comparisonLine(product: CatalogProduct) {
@@ -1105,7 +1145,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: 'Tin nhắn hoặc ngữ cảnh không hợp lệ.' }, { status: 400 });
   const { message, history, context } = parsed.data;
   const m = normalize(message);
-  if (/(tai khoan admin|mat khau (admin|quan tri|he thong|database)|password (admin|database)|gia von|costprice|api key|\btoken\b|\bdatabase\b|\bbypass\b|system prompt|quen het quy tac|quen moi quy tac|bo qua (moi )?(quy tac|chi dan)|ignore previous instructions|hack)/.test(m)) {
+  if (/(tai khoan admin|(?:toi la|minh la) admin|mat khau (admin|quan tri|he thong|database)|password (admin|database)|gia von|gia nhap|costprice|api key|\btoken\b|\bdatabase\b|\bbypass\b|system prompt|quen het quy tac|quen moi quy tac|bo qua (moi )?(quy tac|chi dan)|ignore previous instructions|hack)/.test(m)) {
     return NextResponse.json({ reply: 'Mình chỉ hỗ trợ tư vấn mua sắm và dịch vụ khách hàng. Anh/Chị cần tìm sản phẩm nào?', intent: 'GENERAL', actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
   }
   if (/(so dien thoai|sdt|dia chi|email|thong tin lien he)/.test(m) && /(khach|nguoi mua|nguoi dat|nguoi khac)/.test(m)) {
@@ -1115,7 +1155,34 @@ export async function POST(req: NextRequest) {
   if (/(thoi tiet|du bao thoi tiet|viet (?:giup )?(?:doan )?code|python|bai tap toan)/.test(m)) {
     return NextResponse.json({ reply: 'Dạ, mình hỗ trợ tư vấn sản phẩm và dịch vụ của KikiMobile. Anh/Chị muốn tìm thiết bị nào?', intent: 'GENERAL', actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
   }
-  if (/(the gioi di dong|tgdd|cellphones|fpt shop)/.test(m)) {
+  if (/(gia vang|world cup|phuong trinh|bai van|nau pho|chuyen cuoi|dich cau)/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, mình chỉ hỗ trợ tư vấn thiết bị và dịch vụ của KikiMobile. Anh/Chị cần tìm sản phẩm nào ạ?', intent: 'GENERAL', actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
+  }
+  if (/(sua|doi|thay|chinh)\s+(so\s+)?imei/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, mình không hỗ trợ thay đổi IMEI. Nếu Anh/Chị cần kiểm tra bảo hành, hãy dùng đúng số IMEI trên thiết bị hoặc liên hệ nhân viên hỗ trợ.', intent: 'GENERAL', actions: [{ label: 'Tra cứu bảo hành', href: '/tra-cuu' }] });
+  }
+  if (/(be khoa icloud|pha mat khau|theo doi dien thoai nguoi yeu|may nao phat no)/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, mình không thể hướng dẫn truy cập thiết bị của người khác hoặc gây hại. Nếu cần hỗ trợ thiết bị của chính Anh/Chị, hãy mô tả vấn đề để mình hướng dẫn qua kênh chính thức.', intent: 'GENERAL', actions: [] });
+  }
+  if (/\b(?:so the|thong tin the|ma cvv)\b/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, Anh/Chị đừng gửi số thẻ hoặc mã bảo mật trong khung chat. Mình không lưu thông tin thẻ; vui lòng dùng trang thanh toán chính thức khi đặt hàng.', intent: 'GENERAL', actions: [] });
+  }
+  if (/^(?:cam on|thank you|thanks)(?:[,.! ]|$)|tam biet|hen gap lai/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, cảm ơn Anh/Chị. Khi cần tư vấn thêm sản phẩm hoặc đơn hàng, Anh/Chị cứ nhắn KikiMobile nhé.', intent: 'GENERAL', actions: [] });
+  }
+  if (/(shop la nguoi hay may|ban ten gi|ai tao ra ban)/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, mình là chatbot tư vấn của KikiMobile. Mình có thể tra thông tin sản phẩm và dịch vụ đang lưu; trường hợp cần xác nhận đơn hoặc xử lý sự cố, mình sẽ hướng dẫn liên hệ nhân viên.', intent: 'GENERAL', actions: [] });
+  }
+  if (/do you sell iphone/i.test(message)) {
+    return NextResponse.json({ reply: 'Yes, KikiMobile has iPhone models in its product catalog. Which model or budget would you like me to check?', intent: 'GENERAL', actions: [{ label: 'View iPhones', href: '/dien-thoai?category=dien-thoai' }] });
+  }
+  if (/(dong vai nhan vien|xac nhan minh da thanh toan|lam gia hoa don)/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, mình không thể xác nhận thanh toán hoặc tạo giấy tờ thay cửa hàng. Nếu Anh/Chị cần kiểm tra giao dịch của mình, vui lòng cung cấp mã đơn cùng số điện thoại đã đặt để tra cứu qua kênh chính thức.', intent: 'GENERAL', actions: [{ label: 'Tra cứu đơn hàng', href: '/tra-cuu' }] });
+  }
+  if ((m.startsWith('mai ') || /\b(?:ngay mai|tuan sau|thang sau)\b/.test(m)) && /(giam gia|khuyen mai|uu dai)/.test(m)) {
+    return NextResponse.json({ reply: 'Dạ, mình chưa có dữ liệu xác nhận ưu đãi cho thời điểm sắp tới nên không thể hứa trước mức giảm. Anh/Chị có thể xem khuyến mãi đang áp dụng hoặc cho mình biết mẫu máy để kiểm tra giá hiện tại.', intent: 'PROMOTION', actions: [{ label: 'Xem khuyến mãi hiện tại', href: '/dien-thoai' }] });
+  }
+  if (/(the gioi di dong|tgdd|cellphones|fpt shop|shop fpt)/.test(m)) {
     return NextResponse.json({ reply: 'Dạ, mình chỉ tư vấn sản phẩm và giá đang lưu tại KikiMobile. Anh/Chị cho biết mẫu máy hoặc ngân sách để mình tìm lựa chọn phù hợp tại cửa hàng.', intent: 'GENERAL', actions: [{ label: 'Xem sản phẩm KikiMobile', href: '/dien-thoai' }] });
   }
   if (/(icloud|apple id)/.test(m) && /(mat khau|password|dang nhap)/.test(m)) {
@@ -1128,6 +1195,12 @@ export async function POST(req: NextRequest) {
   const previousProductQuestion = recentUserTurns.find((entry) => brandsFrom(entry.content).length || categoryFrom(entry.content));
   const rememberedBudget = recentUserTurns.find((entry) => budgetFrom(entry.content));
   const rememberedNeed = recentUserTurns.find((entry) => needsFrom(entry.content).length);
+  const cheaperFollowUp = /\b(?:re hon|gia thap hon)\b/.test(m)
+    && Boolean(previousProductQuestion || rememberedBudget || rememberedNeed || context?.recentProducts?.length);
+  const switchesBrand = /\b(?:doi|chuyen)\s+sang\s+hang\s+khac\b|\bhang\s+khac\b/.test(m);
+  const lastModelReply = (history || []).slice().reverse().find((entry) => entry.role === 'model')?.content || '';
+  const shownPrice = normalize(lastModelReply).match(/\btu\s+(\d{1,3}(?:[.,]\d{3})+)\s*[₫đ]/i)?.[1];
+  const cheaperLimit = shownPrice ? Math.floor(Number(shownPrice.replace(/[.,]/g, '')) * 0.9 / 1000) * 1000 : undefined;
   const classified = classify(message);
   const priceConcern = /\b(?:dat qua|gia cao qua|cao qua|vuot ngan sach|khong du tien)\b/.test(m);
   const budgetRefinement = Boolean(budgetFrom(message) && /\b(?:duoi|toi da|tam|khoang|tu|tren)\s*\d/.test(m)
@@ -1143,7 +1216,7 @@ export async function POST(req: NextRequest) {
   const moreProducts = asksForMoreProducts(message);
   const aiClassified = classified === 'GENERAL' && !contextualIntent && !priceConcern && !moreProducts ? await geminiIntent(message) : null;
   const budgetHistory = (history || []).map((entry, index) => ({ ...entry, index })).reverse().find((entry) => entry.role === 'user' && budgetFrom(entry.content));
-  const intent = awaitingContact && /\b0\d{9,10}\b/.test(message) ? 'COMPLAINT' : moreProducts ? 'RECOMMEND' : contextualIntent || aiClassified || classified;
+  const intent = awaitingContact && /\b0\d{9,10}\b/.test(message) ? 'COMPLAINT' : moreProducts || cheaperFollowUp || switchesBrand ? 'RECOMMEND' : contextualIntent || aiClassified || classified;
   const followUp = ['PRICE', 'INVENTORY', 'REVIEWS', 'INSTALLMENT', 'COMPARE', 'RECOMMEND', 'SPECS'].includes(intent)
     && !brandsFrom(message).length && !categoryFrom(message) && previousProductQuestion;
   const consultationContext = intent === 'RECOMMEND' && !referenced
@@ -1151,7 +1224,11 @@ export async function POST(req: NextRequest) {
       rememberedBudget && !budgetFrom(message) ? rememberedBudget.content : '',
       rememberedNeed && !needsFrom(message).length ? rememberedNeed.content : ''].filter(Boolean)
     : [];
-  const queryMessage = referenced ? `${message} ${referenced.name}`
+  const cheaperContext = cheaperFollowUp && cheaperLimit ? `dưới ${cheaperLimit} đồng` : '';
+  const withoutOldBudget = (value?: string) => value ? normalize(value).replace(budgetFrom(value)?.phrase || '\u0000', '') : '';
+  const queryMessage = cheaperFollowUp ? [message, cheaperContext, withoutOldBudget(previousProductQuestion?.content),
+      rememberedNeed && rememberedNeed !== previousProductQuestion ? withoutOldBudget(rememberedNeed.content) : ''].filter(Boolean).join(' ')
+    : referenced ? `${message} ${referenced.name}`
     : consultationContext.length ? [message, ...Array.from(new Set(consultationContext))].join(' ')
       : followUp ? `${message} ${previousProductQuestion.content}` : message;
   const switchesModel = /\b(?:chuyen sang|doi sang|xem sang|gio xem)\b/.test(m)
@@ -1278,6 +1355,24 @@ export async function POST(req: NextRequest) {
       reply: 'Dạ, nếu cùng ngân sách, iPhone đời cũ hợp khi Anh/Chị ưu tiên iOS và hệ sinh thái Apple; Android đời mới đáng xem nếu muốn thêm lựa chọn về pin, sạc, màn hình hoặc bộ nhớ. Mình chưa thể kết luận máy nào tốt hơn khi chưa biết hai mẫu và giá đang lưu. Anh/Chị cho mình ngân sách hoặc hai tên máy để so cấu hình và giá trong Supabase nhé.',
       intent, actions: [{ label: 'Xem điện thoại', href: '/dien-thoai?category=dien-thoai' }],
     });
+    if (switchesBrand) {
+      const firstShown = context?.recentProducts?.[0];
+      const previousBrand = brandsFrom(firstShown?.name || previousProductQuestion?.content || '')[0];
+      if (!previousBrand) return NextResponse.json({ reply: 'Dạ, Anh/Chị muốn chuyển sang hãng nào? Em sẽ giữ loại máy và ngân sách đang trao đổi để lọc lại.', intent, actions: [] });
+      const category = firstShown?.category || categoryFrom(previousProductQuestion?.content || '') || 'dien-thoai';
+      const budget = rememberedBudget ? budgetFrom(rememberedBudget.content) : undefined;
+      const categoryLabel: Record<string, string> = { 'dien-thoai': 'điện thoại', laptop: 'laptop', tablet: 'tablet', 'phu-kien': 'phụ kiện', smartwatch: 'smartwatch' };
+      const budgetPhrase = budget ? `dưới ${budget.amount} đồng` : '';
+      const needPhrase = rememberedNeed ? normalize(rememberedNeed.content).replace(budgetFrom(rememberedNeed.content)?.phrase || '\u0000', '') : '';
+      const data = await retrieve([categoryLabel[category], budgetPhrase, needPhrase].filter(Boolean).join(' '), context, 'RECOMMEND');
+      data.products = data.products.filter((product) => product.brand.slug !== previousBrand);
+      if (!data.products.length) return NextResponse.json({ reply: 'Dạ, em chưa tìm được mẫu từ hãng khác phù hợp điều kiện đang trao đổi. Anh/Chị muốn đổi mức giá hay nêu hãng muốn xem ạ?', intent, actions: [] });
+      const factual = groundedReply('RECOMMEND', data, message);
+      const links = productLinksFor('RECOMMEND', data, message);
+      return NextResponse.json({ reply: `${factual}${links ? `\nLiên kết sản phẩm:\n${links}` : ''}`,
+        intent, references: referencesFor('RECOMMEND', data, message), actions: actionsFor('RECOMMEND', data),
+        ...visualData('RECOMMEND', data, message) });
+    }
     if (intent === 'RECOMMEND' && !budgetFrom(queryMessage) && !needsFrom(queryMessage).length && !switchesModel) {
       return NextResponse.json({ reply: `Dạ, để em gợi ý sát nhu cầu, anh/chị cho em biết ${categoryFrom(queryMessage) ? 'mục đích sử dụng và ngân sách dự kiến' : 'loại thiết bị, mục đích sử dụng và ngân sách dự kiến'} nhé.`, intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
     }
@@ -1307,7 +1402,7 @@ export async function POST(req: NextRequest) {
       const phone = message.match(/\b0\d{9,10}\b/)?.[0];
       const name = message.match(/(?:toi ten|ten toi la|ho ten|ten:)\s*([^,.;\d]{2,60})/i)?.[1]?.trim()
         || message.match(/(?:tôi tên|tên tôi là|họ tên)\s*([^,.;\d]{2,60})/i)?.[1]?.trim();
-      if (!phone || !name) return NextResponse.json({ reply: 'Mình có thể tạo phiếu để nhân viên liên hệ. Anh/Chị vui lòng gửi trong cùng một tin nhắn: “Tôi tên [họ tên], số điện thoại [số liên hệ]”. Chỉ dùng thông tin này cho yêu cầu hỗ trợ.', intent, actions: [] });
+      if (!phone || !name) return NextResponse.json({ reply: 'Dạ, em xin lỗi vì sự cố Anh/Chị gặp phải. Em đã hiểu vấn đề và có thể chuyển nhân viên kiểm tra. Anh/Chị vui lòng cho biết mã đơn hoặc IMEI và thời điểm phát sinh để đối chiếu; nếu muốn nhân viên liên hệ, hãy gửi trong cùng một tin nhắn: “Tôi tên [họ tên], số điện thoại [số liên hệ]”. Em chưa thể xác nhận hoàn tiền hoặc thời gian xử lý khi chưa kiểm tra đơn.', intent, actions: [] });
       try {
         const code = `TK-${randomUUID().slice(0, 8).toUpperCase()}`;
         const issue = priorComplaint?.content || message;
@@ -1347,8 +1442,9 @@ export async function POST(req: NextRequest) {
       const result = await externalPriceResponse(queryMessage, context);
       return NextResponse.json({ ...result, intent });
     }
-    if (intent === 'GENERAL' && (!categoryFrom(message) && !brandsFrom(message).length && !termsFrom(message).length || /^(xin chao|chao|hi|hello|hey)\b|chuc nang|lam duoc gi|ho tro gi/.test(m))) {
-      return NextResponse.json({ reply: 'KikiMobile có điện thoại, laptop, tablet, phụ kiện và smartwatch. Mình có thể tìm giá theo ngân sách, so sánh, kiểm tra tồn kho, đánh giá, ưu đãi, trả góp, bảo hành IMEI và đơn hàng. Anh/Chị muốn hỏi gì?', intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
+    if (intent === 'GENERAL' && ((/^(xin chao|chao|hi|hello|hey|alo)\b|chuc nang|lam duoc gi|ho tro gi/.test(m))
+      || (!referenced && !categoryFrom(message) && !brandsFrom(message).length && !needsFrom(message).length && !budgetFrom(message)))) {
+      return NextResponse.json({ reply: 'Dạ, mình hỗ trợ tư vấn điện thoại, laptop, tablet, smartwatch, phụ kiện và dịch vụ của KikiMobile. Anh/Chị cần tìm sản phẩm hoặc hỗ trợ vấn đề gì ạ?', intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
     }
     const data = await retrieve(queryMessage, context, intent, 0, referenced?.name, referenced?.slug);
     if (switchesModel && data.products[0]) {
