@@ -61,6 +61,7 @@ function classify(message: string): Intent {
   if (/(don hang|ma don|tra cuu don|order)/.test(m)) return 'ORDER';
   if (/(bao hanh|imei|doi tra|sua chua)/.test(m)) return 'WARRANTY';
   if (/(thanh toan|\bcod\b)/.test(m)) return 'SERVICE';
+  if (!/cua hang/.test(m) && /\b(?:hang|may|san pham)\b.*\b(?:con khong|o dau|tai dau|tai ha noi|o ha noi)\b/.test(m)) return 'INVENTORY';
   if (/(con hang|con ban|con du|ton kho|so luong may|luong may|bao nhieu may)/.test(m)) return 'INVENTORY';
   if (/(chi nhanh|gan day|o dau)/.test(m) || /cửa hàng/i.test(message)
     || /\bcua hang\b.*\b(?:o dau|dia chi|gan day|tai dau)\b/.test(m)) return 'BRANCH';
@@ -304,6 +305,31 @@ async function geminiIntent(message: string): Promise<Intent | null> {
     const parsed = JSON.parse(response.text || '{}');
     return ['INVENTORY', 'BRANCH', 'CART', 'REVIEWS', 'COMPARE', 'RECOMMEND', 'PROMOTION', 'INSTALLMENT', 'WARRANTY', 'ORDER', 'COMPLAINT', 'EXTERNAL_PRICE', 'PRICE', 'SPECS', 'SERVICE', 'GENERAL', 'TRADE_IN', 'AUTHENTICITY', 'DATA_TRANSFER', 'SHIPPING_POLICY', 'ORIGIN'].includes(parsed.intent) ? parsed.intent : null;
   } catch { return null; }
+}
+
+async function geminiOriginScope(message: string, product: CatalogProduct | undefined) {
+  const local = /thuong hieu|hang .*nuoc nao/.test(normalize(message)) ? 'BRAND' : 'BOTH';
+  if (!process.env.GEMINI_API_KEY || !product) return { scope: local, used: false };
+  const manufacturing = verifiedManufacturingOrigin(product.specs);
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const response = await Promise.race([
+      ai.models.generateContent({
+        model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+        contents: JSON.stringify({ question: message, supabaseProduct: {
+          name: product.name, brand: product.brand.name,
+          manufacturingCountry: manufacturing?.country || null,
+          manufacturingSourceUrl: manufacturing?.source || null,
+        }, verifiedBrand: brandOrigin(product.brand.name) || null }),
+        config: { systemInstruction: 'Chỉ phân loại câu hỏi dựa trên dữ liệu được cung cấp từ Supabase và nguồn hãng. Trả JSON {"scope":"BRAND"} nếu khách chỉ hỏi quốc gia thương hiệu, còn lại {"scope":"BOTH"}. Không suy ra nơi lắp ráp từ quốc gia thương hiệu hoặc trường thiếu nguồn.',
+          responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 30,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } },
+      }),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('origin timeout')), 3000)),
+    ]);
+    const scope = JSON.parse(response.text || '{}')?.scope;
+    return { scope: scope === 'BRAND' ? 'BRAND' : 'BOTH', used: true };
+  } catch { return { scope: local, used: false }; }
 }
 
 function needEvidence(product: { specs: Prisma.JsonValue; highlights: string[]; name: string; variants?: Array<{ colorName: string }> }, need: Need) {
@@ -843,7 +869,7 @@ async function geminiConsultReply(
   }
 }
 
-function groundedReply(intent: Intent, data: Retrieved, message: string): string {
+function groundedReply(intent: Intent, data: Retrieved, message: string, originScope = 'BOTH'): string {
   const top = data.products[0];
   if (intent === 'ORIGIN') {
     if (!top) {
@@ -860,7 +886,7 @@ function groundedReply(intent: Intent, data: Retrieved, message: string): string
     const manufacturingLine = manufacturing
       ? `Nơi sản xuất/lắp ráp ghi cho mẫu này: ${manufacturing.country} (nguồn: ${manufacturing.source}).`
       : 'Nơi sản xuất/lắp ráp của đúng mẫu hoặc lô hàng này: Supabase chưa có nguồn xác minh. Anh/Chị có thể kiểm tra nhãn trên hộp hoặc thân máy để xác nhận.';
-    return `Dạ, với ${top.name}:\n- ${brandLine}\n- ${manufacturingLine}`;
+    return `Dạ, với ${top.name}:\n- ${brandLine}${originScope === 'BRAND' ? '' : `\n- ${manufacturingLine}`}`;
   }
   if (intent === 'SPECS') {
     if (!top) return 'Mình chưa tìm thấy mẫu máy để xem thông số. Anh/Chị cho biết tên máy nhé.';
@@ -1024,7 +1050,7 @@ function referencedProduct(message: string, history: z.infer<typeof inputSchema>
   const index = ordinal ? ({ nhat: 0, hai: 1, ba: 2, '1': 0, '2': 1, '3': 2 } as Record<string, number>)[ordinal[1]]
     : /\b(no|mau do|may do|cai do|nay|do|mau tren|dong ho nay|may nay|may vua noi|mau vua noi)\b/.test(m)
       || (recentProducts?.length === 1 && !/tu van|may nao|san pham nao/.test(m)
-        && /\b(?:con ban|ban \d+\s*(?:gb|tb)|mau gi|mau nao|mau khac|pin|sac|man hinh|camera|chip|ram|chong nuoc)\b/.test(m)) ? 0 : -1;
+        && /\b(?:con ban|con hang|con khong|hang o|hang tai|hang con|hang o dau|ban \d+\s*(?:gb|tb)|mau gi|mau nao|mau khac|pin|sac|man hinh|camera|chip|ram|chong nuoc|xuat xu|san xuat|lap rap|hang nuoc nao|thuong hieu nuoc nao)\b/.test(m)) ? 0 : -1;
   if (index < 0) return undefined;
   const structured = recentProducts?.[index];
   if (structured) {
@@ -1114,6 +1140,18 @@ export async function POST(req: NextRequest) {
   const switchesModel = /\b(?:chuyen sang|doi sang|xem sang|gio xem)\b/.test(m)
     && /\b(?:iphone|galaxy|redmi|reno|ipad)\s+[a-z]?\d+|\bmacbook\s+(?:air|pro)\s+[a-z]?\d+/.test(m);
   try {
+    if (intent === 'INVENTORY' && !referenced && !categoryFrom(message) && !brandsFrom(message).length
+      && (context?.recentProducts?.length || 0) > 1 && /\b(?:hang|may|san pham|con khong|ton kho)\b/.test(m)) {
+      const choices = context!.recentProducts!.slice(0, 3).map((product, index) => `${index + 1}. ${product.name}`).join('\n');
+      const location = requestedCity(message, context)?.name || regionFrom(message, context?.region).label;
+      return NextResponse.json({ reply: `Dạ, Anh/Chị muốn kiểm tra mẫu nào tại ${location}?\n${choices}\nVui lòng cho mình tên hoặc số thứ tự mẫu để tra đúng tồn kho.`,
+        intent: 'INVENTORY', references: context!.recentProducts!.slice(0, 3), actions: [] });
+    }
+    if (intent === 'INVENTORY' && !referenced && !categoryFrom(message) && !brandsFrom(message).length
+      && /\b(?:hang|may|san pham|con khong|ton kho)\b/.test(m)) {
+      return NextResponse.json({ reply: 'Dạ, Anh/Chị cho mình tên mẫu máy và tỉnh/thành muốn kiểm tra để em tra đúng tồn kho trong Supabase ạ?',
+        intent: 'INVENTORY', actions: [] });
+    }
     if (moreProducts) {
       const pageCategory = context?.currentPath?.match(/[?&]category=(dien-thoai|laptop|tablet|phu-kien|smartwatch)(?:&|$)/)?.[1]
         || (context?.currentPath?.startsWith('/dien-thoai') ? 'dien-thoai' : undefined);
@@ -1361,7 +1399,8 @@ export async function POST(req: NextRequest) {
       ? await geminiConsultReply(queryMessage, data.products, history)
       : { products: data.products, used: false };
     data.products = aiRanking.products;
-    const factual = groundedReply(intent, data, message);
+    const originDecision = intent === 'ORIGIN' ? await geminiOriginScope(queryMessage, data.products[0]) : { scope: 'BOTH', used: false };
+    const factual = groundedReply(intent, data, message, originDecision.scope);
     if (!data.products.length && data.terms.length && !['ORDER', 'WARRANTY', 'COMPLAINT'].includes(intent)) {
       try {
         const safeQuestion = message.replace(/\b0\d{9,10}\b/g, '[số điện thoại]').replace(/\b\d{15}\b/g, '[IMEI]').slice(0, 300);
@@ -1372,7 +1411,7 @@ export async function POST(req: NextRequest) {
     const productLinks = productLinksFor(intent, data, queryMessage);
     return NextResponse.json({ reply: productLinks ? `${factual}\nLiên kết sản phẩm:\n${productLinks}` : factual,
       intent, actions: actionsFor(intent, data), references: referencesFor(intent, data, queryMessage),
-      ai: { configured: Boolean(process.env.GEMINI_API_KEY), used: Boolean(aiClassified || aiRanking.used), model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' },
+      ai: { configured: Boolean(process.env.GEMINI_API_KEY), used: Boolean(aiClassified || aiRanking.used || originDecision.used), model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' },
       ...visualData(intent, data, queryMessage) });
   } catch (error) {
     console.error('Chat API error:', error instanceof Error ? error.message : error);
