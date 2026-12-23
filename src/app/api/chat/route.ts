@@ -463,6 +463,11 @@ function sourceRank(product: { id: string; name: string }) {
   return isUploadedSample(product) ? 1 : !isGenerated(product) ? 0 : 2;
 }
 
+function lowBudgetPenalty(name: string) {
+  if (/galaxy z (?:fold|flip)|galaxy s\d+|iphone .*pro(?: max)?|macbook pro|ipad pro/i.test(name)) return 2;
+  return /\b1TB\b/i.test(name) ? 1 : 0;
+}
+
 async function rankedNamedProductIds(terms: string[], category: string | undefined, brands: string[], budget: ReturnType<typeof budgetFrom>, comparisons: boolean, offset: number, storage?: string) {
   const phrase = terms.join(' ');
   const termMatches = terms.map((term) => Prisma.sql`p.name ILIKE ${`%${term}%`}`);
@@ -558,26 +563,35 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
   const activeInclude = { ...productInclude, variants: { ...productInclude.variants, where: { isActive: true, salePrice: priceFilter } } };
   const usesCurrentProduct = Boolean(lookupSlug || (context?.productSlug && /mau nay|san pham nay|may nay|gia cua no/.test(normalize(message))));
   const consultSearch = intent === 'RECOMMEND' && terms.length === 0 && !wantsDemo && !usesCurrentProduct;
+  const avoidImplausibleStorage = Boolean(consultSearch && budget && budget.amount <= 10_000_000 && !requestedStorage);
   const kindWhere = category === 'phu-kien' ? accessoryKindWhere(message) : {};
   const consultWhere: Prisma.ProductWhereInput = {
     isActive: true, ...(category ? { category: { slug: category } } : {}),
     ...(brands.length ? { brand: { slug: { in: brands } } } : {}), ...kindWhere,
+    ...(avoidImplausibleStorage ? { NOT: { OR: [
+      { name: { contains: '1TB', mode: 'insensitive' } },
+      { name: { contains: '512GB', mode: 'insensitive' } },
+    ] } } : {}),
     variants: { some: { isActive: true, stockQuantity: { gt: 0 }, salePrice: priceFilter } },
   };
   const consultInclude = { ...activeInclude, variants: { ...activeInclude.variants,
     where: { isActive: true, stockQuantity: { gt: 0 }, salePrice: priceFilter } } };
   const curated = consultSearch ? await prisma.product.findMany({
-    where: { ...consultWhere, NOT: { OR: [
+    where: { AND: [consultWhere, { NOT: { OR: [
       { id: { startsWith: 'kiki-100k-' } }, { id: { startsWith: 'tgdd-prod-' } },
       { name: { startsWith: '[Dữ liệu mẫu]' } },
-    ] } },
+    ] } }] },
     include: consultInclude, take: 30,
   }) : [];
-  const generatedRows = consultSearch && (curated.length < 3 || expandCatalog) ? await prisma.productVariant.findMany({
+  const generatedRows = consultSearch ? await prisma.productVariant.findMany({
     where: { isActive: true, stockQuantity: { gt: 0 }, salePrice: priceFilter, product: {
       isActive: true, id: { startsWith: 'kiki-100k-' },
       ...(category ? { category: { slug: category } } : {}),
       ...(brands.length ? { brand: { slug: { in: brands } } } : {}), ...kindWhere,
+      ...(avoidImplausibleStorage ? { NOT: { OR: [
+        { name: { contains: '1TB', mode: 'insensitive' } },
+        { name: { contains: '512GB', mode: 'insensitive' } },
+      ] } } : {}),
     } },
     orderBy: { salePrice: budget ? 'desc' : 'asc' }, skip: expandCatalog ? offset : 0, take: expandCatalog ? 96 : 48,
     select: { productId: true },
@@ -596,7 +610,9 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
   let products = consultSearch
     ? [...curated, ...generatedConsult].filter((product) => product.variants.length > 0)
       .filter((product) => !avoidsGaming(message) || !/gaming|tuf|rog|legion|nitro|victus|omen|rtx|geforce/.test(normalize(`${product.name} ${product.highlights.join(' ')}`)))
-      .sort((a, b) => needScore(b, needs) - needScore(a, needs) || sourceRank(a) - sourceRank(b)
+      .sort((a, b) => needScore(b, needs) - needScore(a, needs)
+        || (budget && budget.amount <= 10_000_000 ? lowBudgetPenalty(a.name) - lowBudgetPenalty(b.name) : 0)
+        || sourceRank(a) - sourceRank(b)
         || (budget ? Math.abs(Number(a.variants[0]?.salePrice || 0) - budget.amount) - Math.abs(Number(b.variants[0]?.salePrice || 0) - budget.amount)
           : Number(a.variants[0]?.salePrice || 0) - Number(b.variants[0]?.salePrice || 0)))
     : !wantsDemo && usesCurrentProduct
@@ -797,11 +813,9 @@ function recommendationPicks(data: Retrieved, message: string) {
     ? matching.filter((product) => Number(product.variants[0]?.salePrice || Infinity) <= firstPrice * 1.25) : matching;
   // Synthetic catalog rows can pair flagship model names with entry-level prices.
   // Keep them searchable, but do not present those pairings as the best low-budget advice.
-  const lowBudget = Boolean(data.budget && data.budget.amount < 10_000_000);
+  const lowBudget = Boolean(data.budget && data.budget.amount <= 10_000_000);
   const ranked = lowBudget ? affordable.map((product, index) => ({ product, index })).sort((a, b) => {
-    const penalty = (name: string) => /galaxy z (?:fold|flip)|galaxy s\d+ ultra|iphone .*pro(?: max)?|macbook pro|ipad pro/i.test(name) ? 2
-      : /\b1TB\b/i.test(name) ? 1 : 0;
-    return penalty(a.product.name) - penalty(b.product.name) || a.index - b.index;
+    return lowBudgetPenalty(a.product.name) - lowBudgetPenalty(b.product.name) || a.index - b.index;
   }).map(({ product }) => product) : affordable;
   return ranked.slice(0, requestedProductCount(message));
 }
@@ -1247,7 +1261,7 @@ export async function POST(req: NextRequest) {
   const classified = classify(message);
   const switchesModel = /\b(?:chuyen sang|doi sang|xem sang|gio xem)\b/.test(m)
     && /\b(?:iphone|galaxy|redmi|reno|ipad)\s+[a-z]?\d+|\bmacbook\s+(?:air|pro)\s+[a-z]?\d+/.test(m);
-  const browsingProduct = /\b(?:co ban|muon xem|cho xem)\b/.test(m)
+  const browsingProduct = !budgetFrom(message) && !needsFrom(message).length && /\b(?:co ban|muon xem|cho xem)\b/.test(m)
     && /\b(?:iphone|galaxy|redmi|reno|xiaomi|samsung|oppo|dell|macbook|inspiron|ipad|watch)\b/.test(m);
   const priceConcern = /\b(?:dat qua|gia cao qua|cao qua|vuot ngan sach|khong du tien)\b/.test(m);
   const budgetRefinement = Boolean(budgetFrom(message) && /\b(?:duoi|toi da|tam|khoang|tu|tren)\s*\d/.test(m)
