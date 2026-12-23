@@ -37,4 +37,13 @@ assert.equal(budget.intent, 'RECOMMEND');
 assert.match(budget.reply, /Galaxy A55/);
 assert.doesNotMatch(budget.reply, /Galaxy Z (?:Flip|Fold)|\b1TB\b|\b512GB\b/);
 
-console.log('4 tình huống hồi quy: đạt');
+const battery = await ask('Pin Samsung Galaxy A55 5G 128GB bao nhiêu?');
+assert.equal(battery.intent, 'SPECS');
+assert.match(battery.reply, /5000 mAh/);
+assert.match(battery.reply, /samsung\.com\/vn\/business\/smartphones\/galaxy-a\//);
+
+const unsourced = await ask('Thông số pin sạc dự phòng Anker 10.000mAh PowerCore 20W');
+assert.equal(unsourced.intent, 'SPECS');
+assert.match(unsourced.reply, /Chưa có trang hãng khớp mã sản phẩm/);
+
+console.log('6 tình huống hồi quy: đạt');

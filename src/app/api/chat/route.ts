@@ -95,6 +95,8 @@ function classify(message: string): Intent {
     || (categoryFrom(message) && needsFrom(message).length && /\bnao\b/.test(m) && !/\b(nay|do)\b/.test(m))
     || /(mua tang|4.?5 nam khong lag)/.test(m)) return 'RECOMMEND';
   if (/mau nao|mau gi|nhung mau|co mau/.test(m)) return 'PRICE';
+  if (/\b(?:pin|dung luong pin)\b.*\b(?:bao nhieu|the nao)\b/.test(m)
+    && !/\b(?:gia|bao tien|pin sac du phong)\b/.test(m)) return 'SPECS';
   if (/\b(gia|bao tien)\b|bao nhieu tien/.test(m) && !/thong so|cau hinh|pin bao nhieu|sac bao nhieu|ram bao nhieu/.test(m)) return 'PRICE';
   if (/(thong so|cau hinh|man hinh|kich thuoc man|sac nhanh|cong suat sac|sac bao nhieu|sac may w|pin bao nhieu|dung luong pin|chip gi|ram bao nhieu|camera bao nhieu|co ket noi duoc|do nhip tim)/.test(m)) return 'SPECS';
   if (budgetFrom(message) || /\b(gia|bao nhieu|bao tien|muc gia|mau nao|dung luong|phien ban)\b/.test(m)) return 'PRICE';
@@ -1007,7 +1009,12 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
     ];
     const asked = fields.filter((field) => field.match.test(wanted));
     const lines = (asked.length ? asked : fields).map((field) => `- ${field.label}: ${typeof field.value === 'string' && field.value ? field.value : 'chưa có dữ liệu xác minh'}`);
-    return `Thông số đang lưu cho ${top.name}:\n${lines.join('\n')}${isProjectData(top) ? '\nThông số trong dữ liệu đồ án; cần đối chiếu nguồn hãng cho đúng mã máy.' : ''}`;
+    const evidence = specs.examSourceEvidence && typeof specs.examSourceEvidence === 'object' && !Array.isArray(specs.examSourceEvidence)
+      ? specs.examSourceEvidence as Record<string, unknown> : null;
+    const sourceLine = typeof evidence?.url === 'string' && /^https:\/\//.test(evidence.url)
+      ? `\nTrang hãng tham khảo${evidence.matchLevel === 'model_family_configuration' ? ' cho các tùy chọn cấu hình của dòng máy' : ' cho đúng dòng máy'}: ${evidence.url}. Trang này chưa xác nhận giá, tồn kho hay toàn bộ thông số của bản ghi đồ án.`
+      : '\nChưa có trang hãng khớp mã sản phẩm trong hồ sơ nguồn.';
+    return `Thông số đang lưu cho ${top.name}:\n${lines.join('\n')}${isProjectData(top) ? '\nThông số trong dữ liệu đồ án; cần đối chiếu nguồn hãng cho đúng mã máy.' : ''}${sourceLine}`;
   }
   if (intent === 'INVENTORY') {
     if (!top) return data.terms.length
