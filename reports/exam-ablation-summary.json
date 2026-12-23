@@ -1,0 +1,162 @@
+{
+  "generatedAt": "2026-12-23T05:58:47.409Z",
+  "testset": "exam-30-v3",
+  "beforeFixesRescored": {
+    "score": 50,
+    "intentMatches": 28
+  },
+  "baselineRuns": [
+    {
+      "index": 1,
+      "score": 60,
+      "http200": 30,
+      "fallback": 0
+    },
+    {
+      "index": 2,
+      "score": 60,
+      "http200": 30,
+      "fallback": 0
+    },
+    {
+      "index": 3,
+      "score": 16,
+      "http200": 30,
+      "fallback": 20
+    }
+  ],
+  "variants": [
+    {
+      "name": "v1-topk10",
+      "total": 30,
+      "http200": 30,
+      "intentMatches": 30,
+      "automaticScore": 60,
+      "maximumScore": 60,
+      "byLevel": [
+        {
+          "level": "easy",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        },
+        {
+          "level": "medium",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        },
+        {
+          "level": "hard-context",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        }
+      ],
+      "medianElapsedMs": 1015,
+      "p95ElapsedMs": 15356,
+      "reportedInputTokens": 4068,
+      "reportedOutputTokens": 128,
+      "withServerMetrics": 30
+    },
+    {
+      "name": "v2-candidates8",
+      "total": 30,
+      "http200": 30,
+      "intentMatches": 30,
+      "automaticScore": 60,
+      "maximumScore": 60,
+      "byLevel": [
+        {
+          "level": "easy",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        },
+        {
+          "level": "medium",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        },
+        {
+          "level": "hard-context",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        }
+      ],
+      "medianElapsedMs": 971,
+      "p95ElapsedMs": 12721,
+      "reportedInputTokens": 4871,
+      "reportedOutputTokens": 102,
+      "withServerMetrics": 30
+    },
+    {
+      "name": "v3-history4",
+      "total": 30,
+      "http200": 30,
+      "intentMatches": 30,
+      "automaticScore": 60,
+      "maximumScore": 60,
+      "byLevel": [
+        {
+          "level": "easy",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        },
+        {
+          "level": "medium",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        },
+        {
+          "level": "hard-context",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        }
+      ],
+      "medianElapsedMs": 1088,
+      "p95ElapsedMs": 12784,
+      "reportedInputTokens": 4780,
+      "reportedOutputTokens": 141,
+      "withServerMetrics": 30
+    },
+    {
+      "name": "v4-no-gemini",
+      "total": 30,
+      "http200": 30,
+      "intentMatches": 30,
+      "automaticScore": 60,
+      "maximumScore": 60,
+      "byLevel": [
+        {
+          "level": "easy",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        },
+        {
+          "level": "medium",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        },
+        {
+          "level": "hard-context",
+          "count": 10,
+          "score": 20,
+          "maximum": 20
+        }
+      ],
+      "medianElapsedMs": 1053,
+      "p95ElapsedMs": 12875,
+      "reportedInputTokens": 0,
+      "reportedOutputTokens": 0,
+      "withServerMetrics": 30
+    }
+  ]
+}

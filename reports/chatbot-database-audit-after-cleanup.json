@@ -1,0 +1,142 @@
+{
+  "auditedAt": "2026-12-23T05:58:09.487Z",
+  "note": "Read-only aggregate audit; no personal details or credentials are exported. A null table count means the Prisma model is not present in this database.",
+  "tableCounts": {
+    "User": 0,
+    "Category": 5,
+    "Brand": 21,
+    "Product": 100000,
+    "ProductVariant": 102001,
+    "ExternalOffer": 33,
+    "ReferenceProduct": 7,
+    "DemoRecord": null,
+    "InventoryIMEI": 16002,
+    "Order": 0,
+    "OrderItem": 0,
+    "FlashSale": 0,
+    "FlashSaleItem": 0,
+    "InstallmentRequest": 0,
+    "StoreBranch": 6,
+    "ProductReview": 100,
+    "RegionalPromotion": 3,
+    "SupportTicket": 181
+  },
+  "orders": [],
+  "reviews": [
+    {
+      "rating": 4,
+      "verifiedPurchase": true,
+      "count": 40
+    },
+    {
+      "rating": 5,
+      "verifiedPurchase": true,
+      "count": 60
+    }
+  ],
+  "branches": [
+    {
+      "region": "MIEN_BAC",
+      "total": 2,
+      "active": 2
+    },
+    {
+      "region": "MIEN_NAM",
+      "total": 3,
+      "active": 3
+    },
+    {
+      "region": "MIEN_TRUNG",
+      "total": 1,
+      "active": 1
+    }
+  ],
+  "promotions": [
+    {
+      "region": "MIEN_BAC",
+      "total": 1,
+      "active": 1
+    },
+    {
+      "region": "MIEN_NAM",
+      "total": 1,
+      "active": 1
+    },
+    {
+      "region": "MIEN_TRUNG",
+      "total": 1,
+      "active": 1
+    }
+  ],
+  "externalOffers": [
+    {
+      "source": "THE_GIOI_DI_DONG",
+      "total": 27,
+      "active": 27,
+      "latest_price_date": "2026-12-13T17:00:00.000Z"
+    },
+    {
+      "source": "CELLPHONES",
+      "total": 3,
+      "active": 3,
+      "latest_price_date": "2026-12-13T17:00:00.000Z"
+    },
+    {
+      "source": "FPT_SHOP",
+      "total": 3,
+      "active": 3,
+      "latest_price_date": "2026-12-13T17:00:00.000Z"
+    }
+  ],
+  "references": {
+    "active": 7,
+    "latest_checked_at": "2026-12-13T17:00:00.000Z"
+  },
+  "demos": [],
+  "tickets": [
+    {
+      "status": "OPEN",
+      "assignedTeam": "CHATBOT_GAP",
+      "count": 177
+    },
+    {
+      "status": "OPEN",
+      "assignedTeam": "CHATBOT_FEEDBACK",
+      "count": 3
+    },
+    {
+      "status": "OPEN",
+      "assignedTeam": "CSKH_CAP_CAO",
+      "count": 1
+    }
+  ],
+  "installments": [],
+  "users": [],
+  "flashSales": {
+    "active": 0,
+    "live_now": 0
+  },
+  "searchIndexes": [
+    {
+      "tablename": "ProductVariant",
+      "indexname": "ProductVariant_active_product_price_idx"
+    },
+    {
+      "tablename": "ProductVariant",
+      "indexname": "ProductVariant_salePrice_productId_idx"
+    },
+    {
+      "tablename": "Product",
+      "indexname": "Product_name_fts_idx"
+    },
+    {
+      "tablename": "Product",
+      "indexname": "Product_name_trgm_idx"
+    }
+  ],
+  "extensions": [
+    {
+      "extname": "pg_trgm"
+    }
+  ]
+}

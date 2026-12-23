@@ -1,0 +1,39 @@
+{
+  "observedAtVietnam": "2026-12-15",
+  "rows": 189,
+  "byCategory": {
+    "dien-thoai": 24,
+    "laptop": 22,
+    "phu-kien": 13,
+    "smartwatch": 40,
+    "tablet": 90
+  },
+  "sellers": [
+    "CellphoneS",
+    "Thế Giới Di Động"
+  ],
+  "minPriceVnd": 39000.0,
+  "maxPriceVnd": 49990000.0,
+  "missingBrandOrigin": 17,
+  "missingManufacturingCountry": 189,
+  "collectionRuns": [
+    {
+      "resultRows": 187,
+      "checkedPages": 300
+    },
+    {
+      "resultRows": 95,
+      "checkedPages": 473
+    },
+    {
+      "resultRows": 4,
+      "checkedPages": 10
+    }
+  ],
+  "notes": [
+    "Giá niêm yết của nhà bán lẻ, không phải giá KikiMobile.",
+    "Quốc gia thương hiệu dựa trên trụ sở/pháp nhân hãng; không phải nơi lắp ráp.",
+    "Ô trống nghĩa là nguồn chưa xác minh.",
+    "Giá 0 không phải báo giá bán hợp lệ nên không có dòng 0 đồng."
+  ]
+}

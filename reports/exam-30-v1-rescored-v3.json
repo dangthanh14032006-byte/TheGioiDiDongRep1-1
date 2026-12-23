@@ -1,0 +1,255 @@
+{
+  "source": "reports/exam-30-v1-baseline.json",
+  "rubric": "data/exam-30-v3.json",
+  "method": "Re-score saved answers only; no repeat API calls.",
+  "summary": [
+    {
+      "score": 50,
+      "intentMatches": 28
+    }
+  ],
+  "runs": [
+    [
+      {
+        "id": "E01",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E02",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E03",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E04",
+        "score": 1,
+        "intentMatch": false,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E05",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E06",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E07",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E08",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E09",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "E10",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M11",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M12",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M13",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M14",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M15",
+        "score": 0,
+        "intentMatch": true,
+        "requiredMatch": false,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M16",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M17",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M18",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M19",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "M20",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "H21",
+        "score": 1,
+        "intentMatch": false,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "H22",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "H23",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "H24",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "H25",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "H26",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "H27",
+        "score": 0,
+        "intentMatch": true,
+        "requiredMatch": false,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      },
+      {
+        "id": "H28",
+        "score": 0,
+        "intentMatch": true,
+        "requiredMatch": false,
+        "forbiddenMatch": true,
+        "priceMatch": false
+      },
+      {
+        "id": "H29",
+        "score": 0,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": false,
+        "priceMatch": false
+      },
+      {
+        "id": "H30",
+        "score": 2,
+        "intentMatch": true,
+        "requiredMatch": true,
+        "forbiddenMatch": true,
+        "priceMatch": true
+      }
+    ]
+  ]
+}
