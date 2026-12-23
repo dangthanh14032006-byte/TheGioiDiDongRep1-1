@@ -1083,9 +1083,23 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
       `${data.needs.includes('camera') || data.needs.includes('video') ? 'Camera' : 'Màn hình'}: ${data.needs.includes('camera') || data.needs.includes('video') ? specText(specsA, 'rearCamera', 'camera') : specText(specsA, 'screen')} | ${data.needs.includes('camera') || data.needs.includes('video') ? specText(specsB, 'rearCamera', 'camera') : specText(specsB, 'screen')}`,
     ];
     const scored = data.needs.length ? [needScore(first, data.needs), needScore(second, data.needs)] : [];
-    const conclusion = scored.length && scored[0] !== scored[1]
+    const question = normalize(message);
+    const capacity = (specs: Record<string, unknown>) => {
+      const match = specText(specs, 'battery').match(/\b(\d[\d.,]*)\s*mAh\b/i);
+      return match ? Number(match[1].replace(/[.,]/g, '')) : null;
+    };
+    const [capacityA, capacityB] = [capacity(specsA), capacity(specsB)];
+    const batteryConclusion = /\bpin\b/.test(question) && capacityA && capacityB && capacityA !== capacityB
+      ? `Về dung lượng pin danh định, ${capacityA > capacityB ? first.name : second.name} cao hơn (${Math.max(capacityA, capacityB)} so với ${Math.min(capacityA, capacityB)} mAh); thời lượng sử dụng thực tế còn phụ thuộc cách dùng.`
+      : '';
+    const priceA = first.variants[0] ? Number(first.variants[0].salePrice) : null;
+    const priceB = second.variants[0] ? Number(second.variants[0].salePrice) : null;
+    const priceConclusion = /\bgia\b/.test(question) && priceA != null && priceB != null && priceA !== priceB
+      ? `Về giá trong dữ liệu đồ án, ${priceA < priceB ? first.name : second.name} thấp hơn ${money(Math.abs(priceA - priceB))}.`
+      : '';
+    const conclusion = [batteryConclusion, priceConclusion].filter(Boolean).join(' ') || (scored.length && scored[0] !== scored[1]
       ? `Theo thông số đang lưu, ${scored[0] > scored[1] ? first.name : second.name} có thêm bằng chứng phù hợp nhu cầu anh/chị nêu.`
-      : 'Em chưa đủ dữ liệu để kết luận mẫu nào hợp hơn với nhu cầu của anh/chị.';
+      : 'Em chưa đủ dữ liệu để kết luận mẫu nào hợp hơn với nhu cầu của anh/chị.');
     return `Dạ, em so sánh ${first.name} và ${second.name} (theo thứ tự mỗi dòng):\n- ${criteria.join('\n- ')}\n${conclusion}${[first, second].some(isProjectData) ? ' Giá trong dữ liệu đồ án chỉ dùng để thử nghiệm.' : ''} Anh/chị ưu tiên tiêu chí nào nhất ạ?`;
   }
   if (intent === 'RECOMMEND') {
@@ -1524,11 +1538,33 @@ export async function POST(req: NextRequest) {
     const retrievalStartedAt = performance.now();
     const data = await retrieve(queryMessage, context, intent, 0, referenced?.name, referenced?.slug);
     retrievalMs = Math.round(performance.now() - retrievalStartedAt);
+    if (cheaperFollowUp && context?.recentProducts?.[0]?.name) {
+      const currentModel = modelKey(context.recentProducts[0].name);
+      data.products = data.products.filter((product) => modelKey(product.name) !== currentModel);
+    }
     if (switchesModel && data.products[0]) {
       data.products = data.products.slice(0, 1);
       return respond({ reply: `Dạ, mình chuyển sang ${data.products[0].name}.\n${productLinksFor('SPECS', data, queryMessage)}\nAnh/Chị muốn hỏi giá, màu, thông số hay tồn kho của mẫu này?`,
         intent: 'GENERAL', references: referencesFor('SPECS', data, queryMessage),
         actions: actionsFor('GENERAL', data), ...visualData('SPECS', data, queryMessage) });
+    }
+    if (intent === 'INVENTORY' && data.products[0]) {
+      const current = data.products[0];
+      const storage = normalize(message).match(/\b\d+\s*(?:gb|tb)\b/)?.[0].replace(/\s+/g, '').toUpperCase();
+      if (storage && !current.variants.some((variant) => normalize(variant.storage).replace(/\s+/g, '').toUpperCase() === storage)) {
+        const alternatives = await prisma.product.findMany({
+          where: { isActive: true, id: { not: current.id }, categoryId: current.categoryId,
+            brandId: current.brandId, name: { contains: modelKey(current.name), mode: 'insensitive' },
+            variants: { some: { isActive: true, storage: { contains: storage, mode: 'insensitive' } } } },
+          include: productInclude, take: 20,
+        });
+        const another = alternatives.find((product) => modelKey(product.name) === modelKey(current.name)
+          && product.variants.some((variant) => normalize(variant.storage).replace(/\s+/g, '').toUpperCase() === storage));
+        if (another) return respond({
+          reply: `Dạ, mẫu ${current.name} đang xem chỉ lưu các bản ${current.variants.map((variant) => variant.storage).join(', ')}. Trong dữ liệu đồ án có [${another.name}](/dien-thoai/${another.slug}) bản ${storage}. Chưa thể xác nhận máy sẵn tại chi nhánh vì số lượng kho là mô phỏng; Anh/Chị muốn kiểm tra tỉnh/thành nào ạ?`,
+          intent, references: referencesFor('INVENTORY', data, queryMessage), actions: [{ label: 'Xem bản khác', href: `/dien-thoai/${another.slug}` }],
+        });
+      }
     }
     if (intent === 'INVENTORY' && data.products[0] && !isGenerated(data.products[0]) && data.branches.length) {
       const current = data.products[0];
