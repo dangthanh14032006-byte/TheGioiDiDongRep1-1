@@ -417,6 +417,7 @@ function requestedColor(message: string) {
     const color = match[0];
     const original = message.toLowerCase();
     if (color === 'den' && original.includes('đến') && !original.includes('đen') && !original.includes('màu den')) continue;
+    if (color === 'do' && original.includes('đó') && !original.includes('đỏ') && !original.includes('màu do')) continue;
     if (color === 'tim' && original.includes('tìm') && !original.includes('tím') && !original.includes('màu tim')) continue;
     return color;
   }
@@ -825,7 +826,7 @@ function referencesFor(intent: Intent, data: Retrieved, message: string) {
     : intent === 'PRICE' ? data.products.slice(0, data.terms.length ? 1 : 3)
       : intent === 'COMPARE' ? data.products.slice(0, 2)
         : ['SPECS', 'INVENTORY', 'REVIEWS', 'INSTALLMENT', 'ORIGIN'].includes(intent) ? data.products.slice(0, 1)
-          : data.products.slice(0, 3);
+          : data.products.slice(0, data.terms.length ? 1 : 3);
   return shown.map((product) => ({ name: product.name.replace(/^\[Dữ liệu mẫu\]\s*/, ''),
     slug: product.slug, category: product.category.slug }));
 }
@@ -1119,7 +1120,7 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
     const shown = data.products.slice(0, data.terms.length ? 1 : 3);
     return `${shown.some(isProjectData) ? `Giá trong dữ liệu đồ án trên Supabase${data.budget ? ` theo mức ${budgetLabel}` : ''}` : data.budget ? `Sản phẩm trong mức ${budgetLabel}` : 'Giá đang lưu tại KikiMobile'}:\n${shown.map((product) => `${productLine(product)}\n${variantPriceLines(product, message)}`).join('\n')}\n${shown.some(isProjectData) ? 'Giá dùng cho đồ án; chưa xác nhận hàng bán thực tế.' : 'Giá có thể thay đổi theo phiên bản và thời điểm.'}`;
   }
-  const shown = data.products.slice(0, 3);
+  const shown = data.products.slice(0, data.terms.length ? 1 : 3);
   return shown.some(isProjectData)
     ? `Dạ, mình tìm thấy ${shown.length} mẫu phù hợp trong Supabase:\n${shown.map(productLine).join('\n')}\nGiá trong dữ liệu đồ án chưa có xác nhận tồn kho. Anh/Chị muốn xem mẫu nào kỹ hơn?`
     : `Dạ, mình tìm thấy ${shown.length} mẫu phù hợp:\n${shown.map(productLine).join('\n')}\nAnh/Chị muốn xem mẫu nào kỹ hơn?`;
@@ -1507,6 +1508,11 @@ export async function POST(req: NextRequest) {
     if (intent === 'GENERAL' && ((/^(xin chao|chao|hi|hello|hey|alo)\b|chuc nang|lam duoc gi|ho tro gi/.test(m))
       || (!referenced && !categoryFrom(message) && !brandsFrom(message).length && !needsFrom(message).length && !budgetFrom(message)))) {
       return respond({ reply: 'Dạ, mình hỗ trợ tư vấn điện thoại, laptop, tablet, smartwatch, phụ kiện và dịch vụ của KikiMobile. Anh/Chị cần tìm sản phẩm hoặc hỗ trợ vấn đề gì ạ?', intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
+    }
+    if (intent === 'INSTALLMENT' && !referenced && !context?.productSlug
+      && !/\b(?:iphone|galaxy|redmi|ipad|macbook|inspiron|thinkpad)\s+[a-z]?\d+/.test(m)) {
+      return respond({ reply: `Dạ, KikiMobile có trang trả góp để tham khảo. ${CHAT_POLICIES.installment.documents} Anh/Chị cho mình tên mẫu, kỳ hạn và tỷ lệ trả trước để em ước tính phần tiền gốc mỗi tháng. Lãi, phí và kết quả xét duyệt cần xác nhận theo đơn vị tài chính.`,
+        intent, actions: [{ label: 'Xem trả góp', href: '/tra-gop', type: 'primary' }] });
     }
     const retrievalStartedAt = performance.now();
     const data = await retrieve(queryMessage, context, intent, 0, referenced?.name, referenced?.slug);
