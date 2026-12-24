@@ -1,0 +1,46 @@
+{
+  "endpoint": "https://kikimobile.vercel.app/api/chat",
+  "testedAt": "2026-12-24T00:04:35.863Z",
+  "results": [
+    {
+      "id": "M11",
+      "question": "Mình có 8 triệu, muốn điện thoại pin trâu. Gợi ý giúp mình.",
+      "intent": "RECOMMEND",
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "hasLink": true,
+      "reply": "Dạ, với ngân sách không quá 8.000.000₫, em gợi ý 1 mẫu:\n- Xiaomi Redmi Note 13 Pro 4G: từ 6.490.000₫ — Pin: 5000 mAh, Sạc nhanh 67W\nGiá của các mẫu thuộc dữ liệu đồ án chỉ dùng để thử nghiệm; chưa có xác nhận tồn kho.\nXiaomi công bố Redmi Note 13 Pro có pin 5.000 mAh và sạc 67 W; đồ án chưa có phép đo độc lập về thời lượng dùng thực tế. [Nguồn hãng](https://www.mi.com/vn/product/redmi-note-13-pro/specs/)\nAnh/Chị muốn xem kỹ mẫu nào ạ?\nLiên kết sản phẩm:\n- [Xiaomi Redmi Note 13 Pro 4G](/dien-thoai/xiaomi-redmi-note-13-pro)"
+    },
+    {
+      "id": "M12",
+      "question": "Tìm điện thoại từ 7 đến 10 triệu để chụp ảnh.",
+      "intent": "RECOMMEND",
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "hasLink": true,
+      "reply": "Dạ, với ngân sách 7.000.000₫–10.000.000₫, em gợi ý 1 mẫu:\n- Samsung Galaxy A55 5G 128GB: từ 8.790.000₫ — Camera: Chính 50 MP & Phụ 12 MP, 5 MP\nGiá của các mẫu thuộc dữ liệu đồ án chỉ dùng để thử nghiệm; chưa có xác nhận tồn kho.\nSamsung công bố Galaxy A55 5G có camera chính 50 MP hỗ trợ OIS; chất lượng ảnh thực tế cần xem ảnh chụp thử. [Nguồn hãng](https://news.samsung.com/vn/samsung-galaxy-a55-5g-va-galaxy-a35-5g-cai-tien-an-tuong-cung-bao-mat-toan-dien-cho-nguoi-dung)\nAnh/Chị muốn xem kỹ mẫu nào ạ?\nLiên kết sản phẩm:\n- [Samsung Galaxy A55 5G 128GB](/dien-thoai/samsung-galaxy-a55)"
+    },
+    {
+      "id": "M13",
+      "question": "Tư vấn máy Trung Quốc dưới 10 triệu.",
+      "intent": "RECOMMEND",
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "hasLink": true,
+      "reply": "Dạ, với ngân sách không quá 10.000.000₫, em gợi ý 3 mẫu:\n- Xiaomi Redmi Note 13 Pro 4G: từ 6.490.000₫\n- vivo V30e 5G: từ 7.990.000₫\n- realme 12: từ 6.490.000₫\nGiá của các mẫu thuộc dữ liệu đồ án chỉ dùng để thử nghiệm; chưa có xác nhận tồn kho.\nEm đang hiểu “máy Trung Quốc” là máy thuộc thương hiệu Trung Quốc. Quốc gia của thương hiệu không xác nhận nơi lắp ráp của đúng mẫu hoặc lô hàng; dữ liệu hiện chưa có nguồn để lọc theo nơi lắp ráp.\nAnh/Chị muốn lọc theo quốc gia thương hiệu hay nơi lắp ráp ạ?\nLiên kết sản phẩm:\n- [Xiaomi Redmi Note 13 Pro 4G](/dien-thoai/xiaomi-redmi-note-13-pro)"
+    },
+    {
+      "id": "M16",
+      "question": "Máy nào chống nước tốt dưới 10 triệu?",
+      "intent": "RECOMMEND",
+      "status": 200,
+      "passed": true,
+      "missing": [],
+      "hasLink": true,
+      "reply": "Dạ, với ngân sách không quá 10.000.000₫, em gợi ý 1 mẫu:\n- Samsung Galaxy A55 5G 128GB: từ 8.790.000₫ — IP67\nGiá của các mẫu thuộc dữ liệu đồ án chỉ dùng để thử nghiệm; chưa có xác nhận tồn kho.\nSamsung công bố Galaxy A55 5G đạt IP67 trong điều kiện thử nghiệm với nước ngọt; khả năng kháng nước có thể giảm theo thời gian. [Nguồn hãng](https://news.samsung.com/vn/kham-pha-kha-nang-ung-van-bien-tuyet-voi-cung-galaxy-a-series)\nAnh/Chị muốn xem kỹ mẫu nào ạ?\nLiên kết sản phẩm:\n- [Samsung Galaxy A55 5G 128GB](/dien-thoai/samsung-galaxy-a55)"
+    }
+  ]
+}

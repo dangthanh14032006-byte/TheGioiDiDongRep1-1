@@ -6,6 +6,7 @@ const apply = process.argv.includes('--apply');
 const source = JSON.parse(await readFile('data/exam-recommendation-evidence.json', 'utf8'));
 const db = new PrismaClient();
 const backup = [];
+let updated = false;
 try {
   for (const row of source.items) {
     const product = await db.product.findUnique({ where: { id: row.productId }, select: { name: true, specs: true } });
@@ -21,12 +22,21 @@ try {
     }));
     backup.push({ id: row.productId, name: product.name, previous: specs.examRecommendationEvidence ?? null });
     const changed = JSON.stringify(specs.examRecommendationEvidence ?? null) !== JSON.stringify(evidence);
-    if (apply && changed) await db.product.update({ where: { id: row.productId }, data: {
-      specs: { ...specs, examRecommendationEvidence: evidence },
-    } });
+    if (apply && changed) {
+      await db.product.update({ where: { id: row.productId }, data: {
+        specs: { ...specs, examRecommendationEvidence: evidence },
+      } });
+      updated = true;
+    }
     console.log(`${row.productId}\t${changed ? apply ? 'updated' : 'would update' : 'unchanged'}`);
   }
-  if (apply) await writeFile('reports/exam-recommendation-evidence-before.json', JSON.stringify(backup, null, 2));
+  if (apply && updated) {
+    try {
+      await writeFile('reports/exam-recommendation-evidence-before.json', JSON.stringify(backup, null, 2), { flag: 'wx' });
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+    }
+  }
 } finally {
   await db.$disconnect();
 }
