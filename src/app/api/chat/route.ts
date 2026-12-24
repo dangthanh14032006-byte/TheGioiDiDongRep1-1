@@ -887,6 +887,33 @@ function recommendationLine(product: CatalogProduct, needs: Need[]) {
   return `- ${name}: từ ${price}${reasons.length ? ` — ${reasons.join('; ')}` : needs.length ? ' — chưa đủ thông số để xác nhận đúng nhu cầu' : ''}`;
 }
 
+function recommendationEvidenceLimit(needs: Need[], picks: CatalogProduct[]) {
+  const sourceBacked = (need: Need) => {
+    for (const product of picks) {
+      const specs = product.specs && typeof product.specs === 'object' && !Array.isArray(product.specs)
+        ? product.specs as Record<string, unknown> : {};
+      const all = specs.examRecommendationEvidence;
+      const entry = all && typeof all === 'object' && !Array.isArray(all)
+        ? (all as Record<string, unknown>)[need] : null;
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      const fact = entry as Record<string, unknown>;
+      if (typeof fact.claim !== 'string' || typeof fact.sourceUrl !== 'string') continue;
+      try {
+        const url = new URL(fact.sourceUrl);
+        if (url.protocol === 'https:' && ['www.mi.com', 'news.samsung.com'].includes(url.hostname))
+          return `${fact.claim} [Nguồn hãng](${url.href})`;
+      } catch { /* Ignore malformed source metadata. */ }
+    }
+    return '';
+  };
+  const limits: string[] = [];
+  if (needs.includes('battery')) limits.push(sourceBacked('battery') || 'Dung lượng mAh trong dữ liệu chưa chứng minh thời lượng dùng thực tế.');
+  if (needs.includes('camera')) limits.push(sourceBacked('camera') || 'Số MP chưa đủ để kết luận ảnh chụp đẹp; dữ liệu chưa có ảnh thử và đánh giá cảm biến, chống rung.');
+  if (needs.includes('video')) limits.push(sourceBacked('video') || 'Thông số camera chưa đủ để xác nhận chất lượng video và chống rung thực tế.');
+  if (needs.includes('waterproof')) limits.push(sourceBacked('waterproof') || 'Chuẩn IP đang lưu chưa đủ để cam kết máy an toàn trong mọi tình huống dính nước; cần kiểm tra công bố của hãng cho đúng mẫu.');
+  return limits.length ? `\n${limits.join(' ')}` : '';
+}
+
 function actionsFor(intent: Intent, data: Retrieved): Action[] {
   const category = data.products[0]?.category.slug || data.nearest?.category.slug || data.category || 'dien-thoai';
   const catalog: Action = { label: 'Xem danh mục', href: `/dien-thoai?category=${category}`, type: 'primary' };
@@ -1123,8 +1150,10 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
     const tiers = !data.budget && !lowPrice && picks.length === 3 && !data.terms.length;
     const intro = `Dạ, ${range ? `với ngân sách ${range}, ` : ''}em gợi ý ${picks.length} mẫu${tiers ? ' ở ba mức giá: tiết kiệm, cân bằng và cao cấp' : ''}:`;
     const countryNote = requestsChineseBrand(message)
-      ? '\nMình lọc theo thương hiệu; dữ liệu chưa xác nhận nơi sản xuất của từng máy.' : '';
-    return `${intro}\n${picks.map((product) => recommendationLine(product, data.needs)).join('\n')}${note}${countryNote}\n${next}`;
+      ? '\nEm đang hiểu “máy Trung Quốc” là máy thuộc thương hiệu Trung Quốc. Quốc gia của thương hiệu không xác nhận nơi lắp ráp của đúng mẫu hoặc lô hàng; dữ liệu hiện chưa có nguồn để lọc theo nơi lắp ráp.' : '';
+    const finalQuestion = requestsChineseBrand(message)
+      ? 'Anh/Chị muốn lọc theo quốc gia thương hiệu hay nơi lắp ráp ạ?' : next;
+    return `${intro}\n${picks.map((product) => recommendationLine(product, data.needs)).join('\n')}${note}${recommendationEvidenceLimit(data.needs, picks)}${countryNote}\n${finalQuestion}`;
   }
   if (intent === 'PRICE') {
     const normalizedQuestion = normalize(message);

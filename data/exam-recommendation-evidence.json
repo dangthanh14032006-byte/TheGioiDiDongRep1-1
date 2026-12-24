@@ -1,0 +1,25 @@
+{
+  "checkedAtUtc": "2026-12-23",
+  "items": [
+    {
+      "productId": "prod-redmi-note13",
+      "productName": "Xiaomi Redmi Note 13 Pro 4G",
+      "battery": {
+        "claim": "Xiaomi công bố Redmi Note 13 Pro có pin 5.000 mAh và sạc 67 W; đồ án chưa có phép đo độc lập về thời lượng dùng thực tế.",
+        "sourceUrl": "https://www.mi.com/vn/product/redmi-note-13-pro/specs/"
+      }
+    },
+    {
+      "productId": "prod-samsung-a55",
+      "productName": "Samsung Galaxy A55 5G 128GB",
+      "camera": {
+        "claim": "Samsung công bố Galaxy A55 5G có camera chính 50 MP hỗ trợ OIS; chất lượng ảnh thực tế cần xem ảnh chụp thử.",
+        "sourceUrl": "https://news.samsung.com/vn/samsung-galaxy-a55-5g-va-galaxy-a35-5g-cai-tien-an-tuong-cung-bao-mat-toan-dien-cho-nguoi-dung"
+      },
+      "waterproof": {
+        "claim": "Samsung công bố Galaxy A55 5G đạt IP67 trong điều kiện thử nghiệm với nước ngọt; khả năng kháng nước có thể giảm theo thời gian.",
+        "sourceUrl": "https://news.samsung.com/vn/kham-pha-kha-nang-ung-van-bien-tuyet-voi-cung-galaxy-a-series"
+      }
+    }
+  ]
+}
