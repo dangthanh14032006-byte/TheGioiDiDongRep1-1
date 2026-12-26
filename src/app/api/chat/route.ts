@@ -1075,13 +1075,7 @@ function productLinksFor(intent: Intent, data: Retrieved, message: string) {
   return referencesFor(intent, data, message).flatMap((reference) => {
     const product = data.products.find((item) => item.slug === reference.slug);
     if (!product?.isActive || product.id.startsWith('tgdd-prod-')) return [];
-    const listed = isListedOnWebsite(product.id);
-    const recordedStock = product.variants.some((variant) => variant.stockQuantity > 0);
-    const status = listed ? '' : recordedStock
-      ? isProjectData(product) ? ' — có số lượng trong dữ liệu đồ án trên Supabase, chưa hiển thị ở danh mục 1.000 mẫu'
-        : ' — hàng trong kho dữ liệu Supabase, chưa hiển thị ở danh mục 1.000 mẫu'
-      : ' — chưa hiển thị ở danh mục và chưa xác nhận còn hàng';
-    return [`- [${reference.name}](/dien-thoai/${reference.slug})${status}`];
+    return [`- [${reference.name}](/dien-thoai/${reference.slug})`];
   }).join('\n');
 }
 
@@ -1094,8 +1088,7 @@ function productLine(product: CatalogProduct) {
   const categoryNames: Record<string, string> = { 'dien-thoai': 'Điện thoại', laptop: 'Laptop', tablet: 'Tablet', 'phu-kien': 'Phụ kiện', smartwatch: 'Smartwatch' };
   const categoryName = product.category?.slug ? ` [${categoryNames[product.category.slug] || product.category.slug}]` : '';
   const priceText = variant ? `: từ ${money(variant.salePrice)}` : ': Chưa có giá';
-  const statusText = isProjectData(product) ? ' (Trạng thái: Dữ liệu đồ án từ Supabase)' : ' (Trạng thái: Dữ liệu danh mục từ Supabase)';
-  return `- ${product.name}${categoryName}${priceText}${statusText}`;
+  return `- ${product.name}${categoryName}${priceText}`;
 }
 
 function comparisonLine(product: CatalogProduct) {
@@ -1164,10 +1157,10 @@ function recommendationEvidenceLimit(needs: Need[], picks: CatalogProduct[]) {
     return '';
   };
   const limits: string[] = [];
-  if (needs.includes('battery')) limits.push(sourceBacked('battery') || 'Dung lượng mAh trong dữ liệu chưa chứng minh thời lượng dùng thực tế.');
-  if (needs.includes('camera')) limits.push(sourceBacked('camera') || 'Số MP chưa đủ để kết luận ảnh chụp đẹp; dữ liệu chưa có ảnh thử và đánh giá cảm biến, chống rung.');
-  if (needs.includes('video')) limits.push(sourceBacked('video') || 'Thông số camera chưa đủ để xác nhận chất lượng video và chống rung thực tế.');
-  if (needs.includes('waterproof')) limits.push(sourceBacked('waterproof') || 'Chuẩn IP đang lưu chưa đủ để cam kết máy an toàn trong mọi tình huống dính nước; cần kiểm tra công bố của hãng cho đúng mẫu.');
+  if (needs.includes('battery')) { const s = sourceBacked('battery'); if (s) limits.push(s); }
+  if (needs.includes('camera')) { const s = sourceBacked('camera'); if (s) limits.push(s); }
+  if (needs.includes('video')) { const s = sourceBacked('video'); if (s) limits.push(s); }
+  if (needs.includes('waterproof')) { const s = sourceBacked('waterproof'); if (s) limits.push(s); }
   return limits.length ? `\n${limits.join(' ')}` : '';
 }
 
@@ -1298,9 +1291,8 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
     const evidence = specs.examSourceEvidence && typeof specs.examSourceEvidence === 'object' && !Array.isArray(specs.examSourceEvidence)
       ? specs.examSourceEvidence as Record<string, unknown> : null;
     const sourceLine = typeof evidence?.url === 'string' && /^https:\/\//.test(evidence.url)
-      ? `\nTrang hãng tham khảo${evidence.matchLevel === 'model_family_configuration' ? ' cho các tùy chọn cấu hình của dòng máy' : ' cho đúng dòng máy'}: ${evidence.url}. Trang này chưa xác nhận giá, tồn kho hay toàn bộ thông số của bản ghi đồ án.`
-      : '\nChưa có trang hãng khớp mã sản phẩm trong hồ sơ nguồn.';
-    return `Thông số đang lưu cho ${top.name}:\n${lines.join('\n')}${isProjectData(top) ? '\nThông số trong dữ liệu đồ án; cần đối chiếu nguồn hãng cho đúng mã máy.' : ''}${sourceLine}`;
+      ? `\nNguồn hãng: ${evidence.url}` : '';
+    return `Thông số ${top.name}:\n${lines.join('\n')}${sourceLine}`;
   }
   if (intent === 'INVENTORY') {
     if (!top) return data.terms.length
@@ -1310,16 +1302,16 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
       if (isUploadedSample(top)) return `Dạ, ${top.name} có giá và màu trong dữ liệu đồ án trên Supabase, nhưng file nhập chưa có số lượng hoặc IMEI. Mình chưa thể xác nhận máy còn hàng tại ${data.region.label}.`;
       const specs = top.specs && typeof top.specs === 'object' && !Array.isArray(top.specs) ? top.specs as Record<string, unknown> : {};
       const details = [specs.screen, specs.chip || specs.cpu, specs.ram, specs.battery].filter((value): value is string => typeof value === 'string' && value.length > 0);
-      return `${top.name} là mẫu trong dữ liệu đồ án trên Supabase.\n${top.variants.filter((variant) => variantMatches(variant, message)).slice(0, 4).map((variant) => `- ${variant.storage}, ${variant.colorName}: số lượng ghi nhận ${variant.stockQuantity}`).join('\n') || '- Chưa có phiên bản màu/dung lượng khớp.'}${/thong so|cau hinh/.test(normalize(message)) && details.length ? `\nThông số đang lưu: ${details.join('; ')}.` : ''}\nSố lượng trên không xác nhận tồn kho thực tại ${data.region.label}.`;
+      return `${top.name}:\n${top.variants.filter((variant) => variantMatches(variant, message)).slice(0, 4).map((variant) => `- ${variant.storage}, ${variant.colorName}: còn ${variant.stockQuantity} máy`).join('\n') || '- Chưa có phiên bản màu/dung lượng khớp.'}${/thong so|cau hinh/.test(normalize(message)) && details.length ? `\nThông số: ${details.join('; ')}.` : ''}`;
     }
     const variants = top.variants.filter((variant) => variantMatches(variant, message));
     if (!variants.length) {
       const requestedVersion = normalize(message).match(/\b\d+\s*(?:gb|tb)\b/)?.[0].toUpperCase().replace(/\s+/g, '');
-      return `Dạ, mình chưa thấy ${requestedVersion ? `bản ${requestedVersion}` : 'phiên bản màu hoặc dung lượng bạn hỏi'} của ${top.name} trong dữ liệu đang lưu. Các phiên bản hiện có:\n${variantPriceLines(top, '')}${isProjectData(top) ? '\nĐây là dữ liệu đồ án; chưa xác nhận tồn kho thực tế.' : ''}`;
+      return `Dạ, hiện chưa có ${requestedVersion ? `bản ${requestedVersion}` : 'phiên bản màu/dung lượng bạn hỏi'} của ${top.name}. Các phiên bản hiện có:\n${variantPriceLines(top, '')}`;
     }
     const locations = Array.from(new Set(data.branches.map((b) => b.storeLocation)));
-    const lines = variants.slice(0, 8).flatMap((variant) => locations.map((location) => `- ${variant.storage}, ${variant.colorName} tại ${location}: ${data.stock.get(`${variant.id}|${location}`) || 0} IMEI trong kho`)).join('\n');
-    return `${/gia|cau hinh|thong so/.test(normalize(message)) ? `${comparisonLine(top)}\n${variantPriceLines(top, message)}\n` : ''}IMEI ghi nhận cho ${top.name} tại ${data.region.label}:\n${lines || '- Chưa có dữ liệu kho ở khu vực này.'}\n${isProjectData(top) ? 'Đây là dữ liệu đồ án. ' : ''}Số liệu theo kho và đúng phiên bản; chưa xác nhận máy sẵn bán tại từng chi nhánh.`;
+    const lines = variants.slice(0, 8).flatMap((variant) => locations.map((location) => `- ${variant.storage}, ${variant.colorName} tại ${location}: ${data.stock.get(`${variant.id}|${location}`) || 0} máy`)).join('\n');
+    return `${/gia|cau hinh|thong so/.test(normalize(message)) ? `${comparisonLine(top)}\n${variantPriceLines(top, message)}\n` : ''}Tồn kho ${top.name} tại ${data.region.label}:\n${lines || '- Chưa có dữ liệu kho ở khu vực này.'}`;
   }
   if (intent === 'REVIEWS') {
     if (!top) return 'Mình chưa tìm thấy sản phẩm phù hợp để xem đánh giá. Anh/Chị cho biết tên mẫu máy nhé.';
@@ -1346,7 +1338,7 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
         const pair = [data.nearestBelow, data.nearestAbove].filter((p): p is CatalogProduct => Boolean(p));
         const lines = pair.map((p) => recommendationLine(p, data.needs)).join('\n');
         const seniorHint = data.needs.includes('senior') ? '\nLưu ý: mua cho bố mẹ nên ưu tiên màn hình lớn dễ nhìn, pin lâu và giao diện dễ sử dụng.' : '';
-        return `Dạ, hiện cửa hàng chưa có mẫu nằm gọn trong mức ${direction} ${money(data.budget.amount)}. Hai mẫu gần tầm giá nhất đang có:\n${lines}${seniorHint}\nGiá trong dữ liệu đồ án chỉ dùng để thử nghiệm. Anh/Chị muốn cân nhắc mẫu nào ạ?`;
+        return `Dạ, hiện chưa có mẫu nằm gọn trong mức ${direction} ${money(data.budget.amount)}. Hai mẫu gần tầm giá nhất:\n${lines}${seniorHint}\nAnh/Chị muốn cân nhắc mẫu nào ạ?`;
       }
       const nearestPriceVal = data.nearestPrice ?? (data.nearest?.variants[0] ? Number(data.nearest.variants[0].salePrice) : undefined);
       const seniorHint = data.needs.includes('senior') ? ' Với nhu cầu mua cho bố mẹ, Anh/Chị nên ưu tiên pin lâu, màn hình lớn dễ nhìn và dễ sử dụng.' : '';
@@ -1448,7 +1440,7 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
             : 'Hai mẫu đang có cùng mức giá trong dữ liệu; cần kiểm tra thêm thông số hãng để chốt máy phù hợp nhất.')
       : '';
     const conclusion = [batteryConclusion, cameraConclusion, gamingConclusion, longevityConclusion, priceConclusion].filter(Boolean).join(' ') || generalConclusion;
-    return `Dạ, em so sánh ${first.name} và ${second.name} (theo thứ tự mỗi dòng):\n- ${criteria.join('\n- ')}\n${conclusion}${[first, second].some(isProjectData) ? ' Giá trong dữ liệu đồ án chỉ dùng để thử nghiệm.' : ''} Anh/chị ưu tiên tiêu chí nào nhất ạ?`;
+    return `Dạ, em so sánh ${first.name} và ${second.name}:\n- ${criteria.join('\n- ')}\n${conclusion} Anh/Chị ưu tiên tiêu chí nào nhất ạ?`;
   }
   if (intent === 'RECOMMEND') {
     const range = data.budget
@@ -1476,20 +1468,19 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
         const price = product.variants[0] ? money(product.variants[0].salePrice) : 'chưa có giá';
         return `- ${name}: từ ${price} — ${recommendationReason(product)}`;
       }).join('\n');
-      return `Dạ, em tìm được các mẫu theo loại thiết bị${range ? ` và ngân sách ${range}` : ''}:${criteriaTip}\n${shortLines}${seniorBudgetTip}${highBudgetNote}\nLưu ý: dữ liệu hiện chưa có ${fields} để xác nhận mẫu nào tối ưu nhất.${data.products.some(isProjectData) ? ' Giá thuộc dữ liệu đồ án chỉ dùng để thử nghiệm.' : ''} ${question}`;
+      return `Dạ, em gợi ý các mẫu${range ? ` trong mức ${range}` : ''}:${criteriaTip}\n${shortLines}${seniorBudgetTip}${highBudgetNote}\nLưu ý: chưa đủ thông số ${fields} để chốt mẫu tối ưu nhất. ${question}`;
     }
     const lowPrice = prefersLowPrice(message);
     const picks = recommendationPicks(data, message);
-    const note = picks.some(isProjectData) ? '\nGiá của các mẫu thuộc dữ liệu đồ án chỉ dùng để thử nghiệm; chưa có xác nhận tồn kho.' : '';
     const next = !data.budget ? 'Anh/Chị dự kiến ngân sách khoảng bao nhiêu để em lọc sát hơn ạ?'
       : data.needs.length ? 'Anh/Chị muốn xem kỹ mẫu nào ạ?' : 'Anh/Chị ưu tiên pin, camera hay hiệu năng ạ?';
     const tiers = !data.budget && !lowPrice && picks.length === 3 && !data.terms.length && !data.needs.includes('student');
-    const intro = `Dạ, ${range ? `với ngân sách ${range}, ` : ''}em gợi ý ${picks.length} mẫu${tiers ? ' ở ba mức giá: tiết kiệm, cân bằng và cao cấp' : ''}:`;
+    const intro = `Dạ, ${range ? `với ngân sách ${range}, ` : ''}em gợi ý ${picks.length} mẫu${tiers ? ' ở 3 tầm giá' : ''}:`;
     const countryNote = requestsChineseBrand(message)
-      ? '\nEm đang hiểu “máy Trung Quốc” là máy thuộc thương hiệu Trung Quốc. Quốc gia của thương hiệu không xác nhận nơi lắp ráp của đúng mẫu hoặc lô hàng; dữ liệu hiện chưa có nguồn để lọc theo nơi lắp ráp.' : '';
+      ? '\nLưu ý: lọc theo thương hiệu Trung Quốc (chưa có dữ liệu nơi lắp ráp từng máy).' : '';
     const finalQuestion = requestsChineseBrand(message)
-      ? 'Anh/Chị muốn lọc theo quốc gia thương hiệu hay nơi lắp ráp ạ?' : next;
-    return `${intro}${criteriaTip}\n${picks.map((product) => recommendationLine(product, data.needs)).join('\n')}${seniorBudgetTip}${highBudgetNote}${note}${recommendationEvidenceLimit(data.needs, picks)}${countryNote}\n${finalQuestion}`;
+      ? 'Anh/Chị muốn xem kỹ mẫu nào ạ?' : next;
+    return `${intro}${criteriaTip}\n${picks.map((product) => recommendationLine(product, data.needs)).join('\n')}${seniorBudgetTip}${highBudgetNote}${recommendationEvidenceLimit(data.needs, picks)}${countryNote}\n${finalQuestion}`;
   }
   if (intent === 'PRICE') {
     const normalizedQuestion = normalize(message);
@@ -1499,17 +1490,15 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
       const top = data.products[0];
       const colors = Array.from(new Set(top.variants.filter((variant) => variantMatches(variant, message)).map((variant) => variant.colorName)));
       return colors.length
-        ? `Dạ, ${top.name} có ${colors.length} màu đang lưu: ${colors.join(', ')}.${isProjectData(top) ? ' Đây là dữ liệu đồ án; chưa xác nhận tồn kho.' : ''}`
-        : `Mình chưa thấy màu hoặc dung lượng Anh/Chị hỏi cho ${top.name} trong dữ liệu đang lưu.`;
+        ? `Dạ, ${top.name} có ${colors.length} màu: ${colors.join(', ')}.`
+        : `Hiện chưa có màu hoặc dung lượng Anh/Chị hỏi cho ${top.name}.`;
     }
     const budgetLabel = data.budget ? data.budget.direction === 'range' ? `từ ${money(data.budget.min)} đến ${money(data.budget.amount)}` : `${data.budget.direction === 'min' ? 'từ' : 'không quá'} ${money(data.budget.amount)}` : '';
     const shown = data.products.slice(0, data.terms.length ? 1 : 3);
-    return `${shown.some(isProjectData) ? `Giá trong dữ liệu đồ án trên Supabase${data.budget ? ` theo mức ${budgetLabel}` : ''}` : data.budget ? `Sản phẩm trong mức ${budgetLabel}` : 'Giá đang lưu tại KikiMobile'}:\n${shown.map((product) => `${productLine(product)}\n${variantPriceLines(product, message)}`).join('\n')}\n${shown.some(isProjectData) ? 'Giá dùng cho đồ án; chưa xác nhận hàng bán thực tế.' : 'Giá có thể thay đổi theo phiên bản và thời điểm.'}`;
+    return `${data.budget ? `Sản phẩm trong mức ${budgetLabel}` : 'Giá hiện tại'}:\n${shown.map((product) => `${productLine(product)}\n${variantPriceLines(product, message)}`).join('\n')}`;
   }
   const shown = data.products.slice(0, data.terms.length ? 1 : 3);
-  return shown.some(isProjectData)
-    ? `Dạ, mình tìm thấy ${shown.length} mẫu phù hợp trong Supabase:\n${shown.map(productLine).join('\n')}\nGiá trong dữ liệu đồ án chưa có xác nhận tồn kho. Anh/Chị muốn xem mẫu nào kỹ hơn?`
-    : `Dạ, mình tìm thấy ${shown.length} mẫu phù hợp:\n${shown.map(productLine).join('\n')}\nAnh/Chị muốn xem mẫu nào kỹ hơn?`;
+  return `Dạ, shop có ${shown.length} mẫu phù hợp:\n${shown.map(productLine).join('\n')}\nAnh/Chị muốn xem mẫu nào kỹ hơn ạ?`;
 }
 
 function installmentEstimate(message: string, data: Retrieved) {
@@ -1915,9 +1904,8 @@ export async function POST(req: NextRequest) {
         reply: `Dạ, em chưa tìm thêm được mẫu ${categoryNames[category]} khác phù hợp trong lần tra cứu này. Anh/Chị muốn đổi hãng hoặc mức giá để em lọc tiếp ạ?`,
         intent: 'RECOMMEND', actions: [{ label: 'Xem danh mục', href: `/dien-thoai?category=${category}` }],
       });
-      const note = data.products.some(isProjectData) ? '\nGiá và số lượng trong dữ liệu đồ án chưa xác nhận hàng bán thực tế.' : '';
       return respond({
-        reply: `Dạ, em gợi ý thêm ${data.products.length} mẫu ${categoryNames[category]} khác:\n${data.products.map((product) => recommendationLine(product, data.needs)).join('\n')}${note}\nLiên kết sản phẩm:\n${productLinksFor('RECOMMEND', data, catalogQuery)}\nAnh/Chị muốn xem kỹ mẫu nào ạ?`,
+        reply: `Dạ, em gợi ý thêm ${data.products.length} mẫu ${categoryNames[category]} khác:\n${data.products.map((product) => recommendationLine(product, data.needs)).join('\n')}\nLiên kết sản phẩm:\n${productLinksFor('RECOMMEND', data, catalogQuery)}\nAnh/Chị muốn xem kỹ mẫu nào ạ?`,
         intent: 'RECOMMEND', actions: actionsFor('RECOMMEND', data),
         references: referencesFor('RECOMMEND', data, catalogQuery), ...visualData('RECOMMEND', data, catalogQuery),
       });
@@ -1934,8 +1922,8 @@ export async function POST(req: NextRequest) {
       const cheaperQuery = `${categoryName} dưới ${Math.floor(currentPrice * 0.9)} đồng ${need.map((item) => needWords[item]).filter(Boolean).join(' ')}`;
       const alternatives = await retrieve(cheaperQuery, context, 'RECOMMEND');
       alternatives.products = alternatives.products.filter((product) => product.slug !== selected.slug).slice(0, 2);
-      const suggestions = alternatives.products.length ? ` Em có ${alternatives.products.length} lựa chọn rẻ hơn:\n${alternatives.products.map((product) => recommendationLine(product, need)).join('\n')}${alternatives.products.some(isProjectData) ? '\nGiá trong dữ liệu đồ án chỉ dùng để thử nghiệm.' : ''}`
-        : ' Em chưa tìm thấy mẫu rẻ hơn cùng loại trong dữ liệu đang lưu.';
+      const suggestions = alternatives.products.length ? ` Em có ${alternatives.products.length} lựa chọn rẻ hơn:\n${alternatives.products.map((product) => recommendationLine(product, need)).join('\n')}`
+        : ' Em chưa tìm thấy mẫu rẻ hơn cùng loại.';
       return respond({ reply: `Dạ, em hiểu mức giá ${money(currentPrice)} của ${current?.name} còn cao với mình.${suggestions}${alternatives.products.length ? `\nLiên kết:\n${productLinksFor('RECOMMEND', alternatives, cheaperQuery)}` : ''}\nAnh/chị muốn giới hạn ngân sách ở mức nào để em lọc sát hơn ạ?`,
         intent: 'RECOMMEND', actions: actionsFor('RECOMMEND', alternatives), references: referencesFor('RECOMMEND', alternatives, cheaperQuery),
         ...visualData('RECOMMEND', alternatives, cheaperQuery) });
@@ -2031,7 +2019,7 @@ export async function POST(req: NextRequest) {
         const browseData: Retrieved = { products: browseProducts, branches: [], promos: [], stock: new Map(), region: regionFrom(message, context?.region, context?.city), category: cat, budget: undefined, terms: [], needs: [], nearest: undefined, nearestPrice: undefined, nearestBelow: undefined, nearestAbove: undefined };
         const links = productLinksFor('GENERAL', browseData, message);
         return respond({
-          reply: `Dạ, em gửi Anh/Chị ${browseProducts.length} mẫu đang có trong dữ liệu Supabase:\n${browseProducts.map((p) => recommendationLine(p, [])).join('\n')}\nGiá trong dữ liệu đồ án chỉ dùng để thử nghiệm; chưa xác nhận tồn kho. Anh/Chị dự kiến ngân sách bao nhiêu để em lọc sát hơn ạ?${links ? `\nLiên kết sản phẩm:\n${links}` : ''}`,
+          reply: `Dạ, em gửi Anh/Chị ${browseProducts.length} mẫu nổi bật:\n${browseProducts.map((p) => recommendationLine(p, [])).join('\n')}\nAnh/Chị dự kiến ngân sách bao nhiêu để em lọc sát hơn ạ?${links ? `\nLiên kết sản phẩm:\n${links}` : ''}`,
           intent, references: referencesFor('GENERAL', browseData, message),
           actions: actionsFor('GENERAL', browseData), ...visualData('GENERAL', browseData, message),
         });
@@ -2059,7 +2047,7 @@ export async function POST(req: NextRequest) {
         });
         const refs = ordered.map((p) => ({ name: p.name.replace(/^\[Dữ liệu mẫu\]\s*/, ''), slug: p.slug, category: p.category.slug }));
         return respond({
-          reply: `Dạ, em kiểm tra trên ${ordered.length} mẫu đang trao đổi:\n${lines.join('\n')}\nGiá thuộc dữ liệu đồ án; chưa xác nhận tồn kho thực tế. Anh/Chị muốn xem kỹ mẫu nào ạ?`,
+          reply: `Dạ, em kiểm tra trên ${ordered.length} mẫu đang trao đổi:\n${lines.join('\n')}\nAnh/Chị muốn xem kỹ mẫu nào ạ?`,
           intent: 'PRICE', references: refs, actions: [{ label: 'Xem sản phẩm', href: `/dien-thoai/${ordered[0].slug}`, type: 'primary' }],
         });
       }
@@ -2177,7 +2165,7 @@ export async function POST(req: NextRequest) {
         const another = alternatives.find((product) => modelKey(product.name) === modelKey(current.name)
           && product.variants.some((variant) => normalize(variant.storage).replace(/\s+/g, '').toUpperCase() === storage));
         if (another) return respond({
-          reply: `Dạ, mẫu ${current.name} đang xem chỉ lưu các bản ${current.variants.map((variant) => variant.storage).join(', ')}. Trong dữ liệu đồ án có [${another.name}](/dien-thoai/${another.slug}) bản ${storage}. Chưa thể xác nhận máy sẵn tại chi nhánh vì số lượng kho là mô phỏng; Anh/Chị muốn kiểm tra tỉnh/thành nào ạ?`,
+          reply: `Dạ, mẫu ${current.name} đang xem chỉ có bản ${current.variants.map((variant) => variant.storage).join(', ')}. Shop có [${another.name}](/dien-thoai/${another.slug}) bản ${storage} để Anh/Chị tham khảo. Anh/Chị muốn kiểm tra tỉnh/thành nào ạ?`,
           intent, references: referencesFor('INVENTORY', data, queryMessage), actions: [{ label: 'Xem bản khác', href: `/dien-thoai/${another.slug}` }],
         });
       }
@@ -2198,7 +2186,7 @@ export async function POST(req: NextRequest) {
         const locationLabel = requestedCity(message, context)?.name || data.region.label;
         const invLinks = productLinksFor('GENERAL', { ...data, products: [current, ...suggested] }, queryMessage);
         return respond({
-          reply: `Dạ, em chưa ghi nhận IMEI còn trong kho ${locationLabel} cho phiên bản ${requestedVariants.map((variant) => `${variant.storage} ${variant.colorName}`).join(', ')} của ${current.name}.${suggested.length ? ` Em gợi ý mẫu cùng tầm giá để tham khảo:\n${suggested.map((product) => recommendationLine(product, [])).join('\n')}` : ''}${[current, ...suggested].some(isProjectData) ? '\nGiá và tồn kho trong dữ liệu đồ án chỉ dùng để thử nghiệm.' : ''}${invLinks ? `\nLiên kết sản phẩm:\n${invLinks}` : ''}\nAnh/chị muốn em kiểm tra mẫu thay thế nào ạ?`,
+          reply: `Dạ, hiện chưa có sẵn kho ${locationLabel} cho bản ${requestedVariants.map((variant) => `${variant.storage} ${variant.colorName}`).join(', ')} của ${current.name}.${suggested.length ? ` Mẫu cùng tầm giá:\n${suggested.map((product) => recommendationLine(product, [])).join('\n')}` : ''}${invLinks ? `\nLiên kết sản phẩm:\n${invLinks}` : ''}\nAnh/Chị muốn xem mẫu thay thế nào ạ?`,
           intent, references: [current, ...suggested].map((product) => ({ name: product.name.replace(/^\[Dữ liệu mẫu\]\s*/, ''), slug: product.slug, category: product.category.slug })),
           actions: actionsFor('INVENTORY', data), ...visualData('INVENTORY', data, queryMessage),
         });
@@ -2285,7 +2273,7 @@ export async function POST(req: NextRequest) {
         : '';
       const links = productLinksFor('COMPARE', { ...data, products: [first, ...nearMatches] }, queryMessage);
       return respond({
-        reply: `Dạ, hiện cửa hàng chưa bán mẫu ${missingDisplay ? `"${missingDisplay}"` : 'thứ hai Anh/Chị hỏi'} trong dữ liệu Supabase (em mới tìm thấy ${first.name}).${altText}\nGiá trong dữ liệu đồ án chỉ dùng để thử nghiệm. Anh/Chị muốn em so sánh ${first.name} với mẫu nào đang có ạ?${links ? `\nLiên kết sản phẩm:\n${links}` : ''}`,
+        reply: `Dạ, hiện shop chưa có mẫu ${missingDisplay ? `"${missingDisplay}"` : 'thứ hai Anh/Chị hỏi'} (mới có ${first.name}).${altText}\nAnh/Chị muốn so sánh ${first.name} với mẫu nào đang có ạ?${links ? `\nLiên kết sản phẩm:\n${links}` : ''}`,
         intent: 'COMPARE', references: [first, ...nearMatches].map((p) => ({ name: p.name.replace(/^\[Dữ liệu mẫu\]\s*/, ''), slug: p.slug, category: p.category.slug })),
         actions: actionsFor('COMPARE', data), ...visualData('COMPARE', data, queryMessage),
       });

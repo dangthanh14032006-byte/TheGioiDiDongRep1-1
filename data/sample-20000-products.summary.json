@@ -1,0 +1,67 @@
+{
+  "exportedAt": "2026-12-26T14:08:24.255Z",
+  "totalRows": 20000,
+  "stratifiedTargetPerCategory": 4000,
+  "byCategory": {
+    "dien-thoai": 4000,
+    "laptop": 4000,
+    "tablet": 4000,
+    "smartwatch": 4000,
+    "phu-kien": 4000
+  },
+  "distinctBrands": 18,
+  "topBrands": [
+    [
+      "Apple",
+      3691
+    ],
+    [
+      "Samsung",
+      3273
+    ],
+    [
+      "Xiaomi",
+      1832
+    ],
+    [
+      "Lenovo",
+      1317
+    ],
+    [
+      "OPPO",
+      1270
+    ],
+    [
+      "Garmin",
+      819
+    ],
+    [
+      "Anker",
+      805
+    ],
+    [
+      "Dell",
+      762
+    ],
+    [
+      "HP",
+      756
+    ],
+    [
+      "Amazfit",
+      702
+    ],
+    [
+      "Huawei",
+      702
+    ],
+    [
+      "ASUS",
+      673
+    ]
+  ],
+  "minPriceVnd": 590000,
+  "maxPriceVnd": 34490000,
+  "source": "Supabase PostgreSQL (isProjectData=true, read-only export)",
+  "outputFile": "data/sample-20000-products.csv"
+}
