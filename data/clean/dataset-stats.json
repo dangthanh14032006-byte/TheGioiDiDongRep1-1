@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2026-12-25T15:59:14.339Z",
+  "supabaseProjectCatalog": {
+    "totalProducts": 100000,
+    "totalVariants": 102001,
+    "totalImei": 16002,
+    "isProjectData": true,
+    "note": "Synthetic project catalog on Supabase; 0 Product rows carry individual specs.sourceUrl.",
+    "cleanedDuplicateBrandPrefixRows": 15869,
+    "cleanedDuplicateBrandPrefixByBrand": {
+      "Xiaomi": 2877,
+      "OPPO": 3594,
+      "vivo": 2487,
+      "realme": 2250,
+      "HP": 1736,
+      "Apple": 2925
+    }
+  },
+  "verifiedRetailerCatalog": {
+    "rows": 189,
+    "byTopic": {
+      "dien-thoai": 24,
+      "laptop": 22,
+      "phu-kien": 13,
+      "smartwatch": 40,
+      "tablet": 90
+    },
+    "bySeller": {
+      "CellphoneS": 98,
+      "Thế Giới Di Động": 91
+    },
+    "missingBrandOrigin": 17,
+    "missingManufacturingCountry": 189,
+    "minPriceVnd": 39000,
+    "maxPriceVnd": 49990000,
+    "approxTokensJsonl": 24766,
+    "observedAt": "2026-12-15",
+    "importedToSupabase": false
+  },
+  "manufacturerSpecsAudit": {
+    "rows": 7,
+    "withVerifiedUrl": 6,
+    "unverifiedExactModel": 1
+  },
+  "exam30v3": {
+    "version": "exam-30-v3",
+    "frozenAt": "2026-12-22",
+    "sha256": "4ff31abbf6ea59cc455cae40a8aa76570e934172367a0f4b8c3c624b7977fce2",
+    "totalQuestions": 30,
+    "questionsWithSourceIds": 30,
+    "evidenceProductRowsFrozen": 7,
+    "byLevel": {
+      "easy": 10,
+      "medium": 10,
+      "hard-context": 10
+    }
+  }
+}

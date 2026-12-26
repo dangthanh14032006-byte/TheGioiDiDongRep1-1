@@ -1,0 +1,68 @@
+{
+  "sourceBackup": "reports/brand-prefix-backup-2026-12-22T19-58-19-489Z.json",
+  "createdAt": "2026-12-22T19:58:19.491Z",
+  "totalAffectedRows": 15869,
+  "reason": "Remove repeated leading brand in Product.name; slug unchanged",
+  "sampleBefore": [
+    {
+      "id": "kiki-100k-dien-thoai-10000",
+      "brand": "Xiaomi",
+      "old_name": "Xiaomi Xiaomi 14 1TB - Bạc - Phiên bản 4",
+      "slug": "xiaomi-xiaomi-14-1tb-bac-phien-ban-4-10000"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-10001",
+      "brand": "Xiaomi",
+      "old_name": "Xiaomi Xiaomi 14 Ultra 64GB - Đen - Phiên bản 4",
+      "slug": "xiaomi-xiaomi-14-ultra-64gb-den-phien-ban-4-10001"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-10002",
+      "brand": "Xiaomi",
+      "old_name": "Xiaomi Xiaomi 14 Ultra 64GB - Trắng - Phiên bản 4",
+      "slug": "xiaomi-xiaomi-14-ultra-64gb-trang-phien-ban-4-10002"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-10003",
+      "brand": "Xiaomi",
+      "old_name": "Xiaomi Xiaomi 14 Ultra 64GB - Xanh dương - Phiên bản 4",
+      "slug": "xiaomi-xiaomi-14-ultra-64gb-xanh-duong-phien-ban-4-10003"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100036",
+      "brand": "Xiaomi",
+      "old_name": "Xiaomi Xiaomi 13T 64GB - Xanh lá",
+      "slug": "xiaomi-xiaomi-13t-64gb-xanh-la-100036"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100037",
+      "brand": "Xiaomi",
+      "old_name": "Xiaomi Xiaomi 14 128GB - Tím",
+      "slug": "xiaomi-xiaomi-14-128gb-tim-100037"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100038",
+      "brand": "Xiaomi",
+      "old_name": "Xiaomi Xiaomi 14 Ultra 256GB - Vàng",
+      "slug": "xiaomi-xiaomi-14-ultra-256gb-vang-100038"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-10004",
+      "brand": "Xiaomi",
+      "old_name": "Xiaomi Xiaomi 14 Ultra 64GB - Xanh lá - Phiên bản 4",
+      "slug": "xiaomi-xiaomi-14-ultra-64gb-xanh-la-phien-ban-4-10004"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100042",
+      "brand": "OPPO",
+      "old_name": "OPPO OPPO A18 128GB - Trắng",
+      "slug": "oppo-oppo-a18-128gb-trang-100042"
+    },
+    {
+      "id": "kiki-100k-dien-thoai-100043",
+      "brand": "OPPO",
+      "old_name": "OPPO OPPO A38 256GB - Xanh dương",
+      "slug": "oppo-oppo-a38-256gb-xanh-duong-100043"
+    }
+  ]
+}

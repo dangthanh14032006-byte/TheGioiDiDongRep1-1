@@ -13,9 +13,9 @@ export async function POST(request: NextRequest) {
   const stream = new ReadableStream({
     async start(controller) {
       controller.enqueue(encoder.encode(`${JSON.stringify({ type: 'meta', data: metadata })}\n`));
-      for (let offset = 0; offset < reply.length; offset += 48) {
-        controller.enqueue(encoder.encode(`${JSON.stringify({ type: 'delta', text: reply.slice(offset, offset + 48) })}\n`));
-        await new Promise((resolve) => setTimeout(resolve, 15));
+      for (let offset = 0; offset < reply.length; offset += 64) {
+        controller.enqueue(encoder.encode(`${JSON.stringify({ type: 'delta', text: reply.slice(offset, offset + 64) })}\n`));
+        await new Promise((resolve) => setTimeout(resolve, 10));
       }
       controller.enqueue(encoder.encode(`${JSON.stringify({ type: 'done' })}\n`));
       controller.close();

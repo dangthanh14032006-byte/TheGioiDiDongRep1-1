@@ -66,7 +66,7 @@ function promptsFor(pathname: string) {
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'msg-welcome',
   sender: 'bot',
-  text: 'Chào Anh/Chị! Mình có thể tìm sản phẩm theo tên, hãng hoặc ngân sách; kiểm tra tồn kho, đánh giá, khuyến mãi và trạng thái IMEI đang lưu. Anh/Chị cần hỗ trợ gì?',
+  text: 'Chào Anh/Chị! Em là trợ lý AI của KikiMobile. Em có thể tư vấn chọn máy theo ngân sách hoặc nhu cầu, so sánh sản phẩm, kiểm tra giá, tồn kho, trả góp và bảo hành theo IMEI. Anh/Chị đang cần tìm gì ạ?',
   timestamp: 'Vừa xong',
 };
 

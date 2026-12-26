@@ -1,0 +1,394 @@
+{
+  "frozenAt": "2026-12-23T05:50:44.105Z",
+  "testset": "exam-30-v3",
+  "testsetSha256": "4ff31abbf6ea59cc455cae40a8aa76570e934172367a0f4b8c3c624b7977fce2",
+  "rule": "Product/variant prices, specifications and quantities below are Supabase project data, not verified market facts or physical inventory. ReferenceProduct URLs cover manufacturer specifications for their exact models only.",
+  "products": [
+    {
+      "id": "prod-anker-powerbank",
+      "name": "Pin sạc dự phòng Anker 10.000mAh PowerCore 20W",
+      "slug": "pin-sac-du-phong-anker-10000mah",
+      "category": {
+        "slug": "phu-kien"
+      },
+      "brand": {
+        "name": "Anker"
+      },
+      "specs": {
+        "os": "Tương thích tất cả điện thoại",
+        "cpu": "Chip kiểm soát nhiệt độ MultiProtect",
+        "ram": "2 cổng ra USB-A & Type-C",
+        "sim": "Không",
+        "screen": "Đèn LED báo mức pin",
+        "source": "Danh mục mẫu KikiMobile từ src/data/mock-data.ts",
+        "battery": "10.000 mAh Polymer",
+        "storage": "10.000 mAh",
+        "dataStatus": "Dữ liệu đồ án",
+        "rearCamera": "Không",
+        "frontCamera": "Không",
+        "isProjectData": true
+      },
+      "highlights": [
+        "Dung lượng thực 10.000 mAh",
+        "Sạc nhanh PD 20W",
+        "Lõi pin Polymer an toàn chống cháy nổ"
+      ],
+      "updatedAt": "2026-12-17T15:01:07.235Z",
+      "sourceUrl": null
+    },
+    {
+      "id": "prod-dell-inspiron-15",
+      "name": "Laptop Dell Inspiron 15 3520 i5 (16GB/512GB/120Hz)",
+      "slug": "dell-inspiron-15-3520",
+      "category": {
+        "slug": "laptop"
+      },
+      "brand": {
+        "name": "Dell"
+      },
+      "specs": {
+        "os": "Windows 11 Home + Office Home & Student",
+        "cpu": "Intel Core i5 1235U (10 nhân, 12 luồng)",
+        "ram": "16 GB DDR4 2666MHz",
+        "sim": "Wi-Fi 6",
+        "screen": "15.6 inch, FHD (1920 x 1080), 120Hz, Anti-glare",
+        "source": "Danh mục mẫu KikiMobile từ src/data/mock-data.ts",
+        "battery": "41 Wh, Sạc nhanh ExpressCharge",
+        "storage": "512 GB SSD NVMe",
+        "dataStatus": "Dữ liệu đồ án",
+        "rearCamera": "HD Webcam",
+        "frontCamera": "Waves MaxxAudio Pro",
+        "isProjectData": true
+      },
+      "highlights": [
+        "Màn hình 120Hz siêu mượt trong tầm giá",
+        "RAM 16 GB đa nhiệm thoải mái",
+        "Bản lề công thái học nâng cao góc gõ"
+      ],
+      "updatedAt": "2026-12-17T15:01:07.235Z",
+      "sourceUrl": null
+    },
+    {
+      "id": "prod-ip15",
+      "name": "iPhone 15 128GB",
+      "slug": "iphone-15",
+      "category": {
+        "slug": "dien-thoai"
+      },
+      "brand": {
+        "name": "Apple"
+      },
+      "specs": {
+        "os": "iOS 17",
+        "cpu": "Apple A16 Bionic 6 nhân",
+        "ram": "6 GB",
+        "sim": "1 Nano SIM & 1 eSIM, 5G",
+        "screen": "6.1 inch, Super Retina XDR OLED, 60Hz",
+        "source": "Danh mục mẫu KikiMobile từ src/data/mock-data.ts",
+        "battery": "3349 mAh, Sạc 20W",
+        "storage": "128 GB",
+        "dataStatus": "Dữ liệu đồ án",
+        "rearCamera": "Chính 48 MP & Phụ 12 MP",
+        "frontCamera": "12 MP",
+        "isProjectData": true
+      },
+      "highlights": [
+        "Dynamic Island biến hóa",
+        "Camera 48 MP",
+        "Cổng sạc Type-C",
+        "Chip A16 Bionic"
+      ],
+      "updatedAt": "2026-12-17T15:01:07.235Z",
+      "sourceUrl": null
+    },
+    {
+      "id": "prod-ipad-pro-m4",
+      "name": "iPad Pro M4 11 inch Wifi (256GB)",
+      "slug": "ipad-pro-m4-11-inch",
+      "category": {
+        "slug": "tablet"
+      },
+      "brand": {
+        "name": "Apple"
+      },
+      "specs": {
+        "os": "iPadOS 17",
+        "cpu": "Apple M4 9 nhân CPU, 10 nhân GPU",
+        "ram": "8 GB",
+        "sim": "Wi-Fi 6E",
+        "screen": "11 inch, Tandem OLED, ProMotion 120Hz",
+        "source": "Danh mục mẫu KikiMobile từ src/data/mock-data.ts",
+        "battery": "Khoảng 10 giờ xem video",
+        "storage": "256 GB",
+        "dataStatus": "Dữ liệu đồ án",
+        "rearCamera": "12 MP LiDAR Scanner",
+        "frontCamera": "12 MP góc siêu rộng",
+        "isProjectData": true
+      },
+      "highlights": [
+        "Màn hình Ultra Retina XDR Tandem OLED",
+        "Chip Apple M4 thế hệ mới nhất",
+        "Thiết kế siêu mỏng nhẹ chỉ 5.3mm",
+        "Hỗ trợ Apple Pencil Pro"
+      ],
+      "updatedAt": "2026-12-17T15:01:07.235Z",
+      "sourceUrl": null
+    },
+    {
+      "id": "prod-redmi-note13",
+      "name": "Xiaomi Redmi Note 13 Pro 4G",
+      "slug": "xiaomi-redmi-note-13-pro",
+      "category": {
+        "slug": "dien-thoai"
+      },
+      "brand": {
+        "name": "Xiaomi"
+      },
+      "specs": {
+        "os": "MIUI 14",
+        "cpu": "MediaTek Helio G99-Ultra",
+        "ram": "8 GB",
+        "sim": "2 Nano SIM, 4G",
+        "screen": "6.67 inch, AMOLED, FHD+, 120Hz",
+        "source": "Danh mục mẫu KikiMobile từ src/data/mock-data.ts",
+        "battery": "5000 mAh, Sạc nhanh 67W",
+        "storage": "128 GB",
+        "dataStatus": "Dữ liệu đồ án",
+        "rearCamera": "Chính 200 MP & Phụ 8 MP, 2 MP",
+        "frontCamera": "16 MP",
+        "isProjectData": true
+      },
+      "highlights": [
+        "Camera 200 MP",
+        "Sạc turbo 67W",
+        "Màn hình 120Hz viền mỏng"
+      ],
+      "updatedAt": "2026-12-17T15:01:07.235Z",
+      "sourceUrl": null
+    },
+    {
+      "id": "prod-s24u",
+      "name": "Samsung Galaxy S24 Ultra 5G",
+      "slug": "samsung-galaxy-s24-ultra",
+      "category": {
+        "slug": "dien-thoai"
+      },
+      "brand": {
+        "name": "Samsung"
+      },
+      "specs": {
+        "os": "Android 14, One UI 6.1",
+        "cpu": "Snapdragon 8 Gen 3 for Galaxy",
+        "ram": "12 GB",
+        "sim": "2 Nano SIM hoặc 1 eSIM + 1 Nano SIM, 5G",
+        "screen": "6.8 inch, Dynamic AMOLED 2X, QHD+, 120Hz",
+        "source": "Danh mục mẫu KikiMobile từ src/data/mock-data.ts",
+        "battery": "5000 mAh, Sạc nhanh 45W",
+        "storage": "256 GB",
+        "dataStatus": "Dữ liệu đồ án",
+        "rearCamera": "Chính 200 MP & Phụ 50 MP, 12 MP, 10 MP",
+        "frontCamera": "12 MP",
+        "isProjectData": true
+      },
+      "highlights": [
+        "Tích hợp bút S-Pen quyền năng bên trong thân máy",
+        "Tính năng Galaxy AI thông minh toàn diện",
+        "Màn hình phẳng Dynamic AMOLED 2X, phủ lớp chống chói Gorilla Armor",
+        "Camera chính 200 MP, zoom chuẩn quang học 2x, 3x, 5x, 10x"
+      ],
+      "updatedAt": "2026-12-17T15:01:07.235Z",
+      "sourceUrl": null
+    },
+    {
+      "id": "prod-samsung-a55",
+      "name": "Samsung Galaxy A55 5G 128GB",
+      "slug": "samsung-galaxy-a55",
+      "category": {
+        "slug": "dien-thoai"
+      },
+      "brand": {
+        "name": "Samsung"
+      },
+      "specs": {
+        "os": "Android 14",
+        "cpu": "Exynos 1480 8 nhân",
+        "ram": "8 GB",
+        "sim": "2 Nano SIM, 5G",
+        "screen": "6.6 inch, Super AMOLED, FHD+, 120Hz",
+        "source": "Danh mục mẫu KikiMobile từ src/data/mock-data.ts",
+        "battery": "5000 mAh, Sạc nhanh 25W",
+        "storage": "128 GB",
+        "dataStatus": "Dữ liệu đồ án",
+        "rearCamera": "Chính 50 MP & Phụ 12 MP, 5 MP",
+        "frontCamera": "32 MP",
+        "isProjectData": true
+      },
+      "highlights": [
+        "Khung viền kim loại cao cấp",
+        "Chống nước IP67",
+        "Màn hình 120Hz Super AMOLED",
+        "Pin khủng 5000 mAh"
+      ],
+      "updatedAt": "2026-12-17T15:01:07.235Z",
+      "sourceUrl": null
+    }
+  ],
+  "variants": [
+    {
+      "id": "var-a55-128-iceblue",
+      "productId": "prod-samsung-a55",
+      "sku": "A55-128-ICEBLUE",
+      "storage": "128GB",
+      "colorName": "Xanh Iceblue",
+      "salePrice": "8790000",
+      "stockQuantity": 35,
+      "updatedAt": "2026-12-13T18:30:48.259Z"
+    },
+    {
+      "id": "var-anker-10k-black",
+      "productId": "prod-anker-powerbank",
+      "sku": "ANKER-523-10K",
+      "storage": "10.000mAh",
+      "colorName": "Đen Mờ",
+      "salePrice": "590000",
+      "stockQuantity": 50,
+      "updatedAt": "2026-12-13T18:31:25.175Z"
+    },
+    {
+      "id": "var-ip15-128-blue",
+      "productId": "prod-ip15",
+      "sku": "IP15-128-BLUE",
+      "storage": "128GB",
+      "colorName": "Xanh Lam",
+      "salePrice": "18990000",
+      "stockQuantity": 24,
+      "updatedAt": "2026-12-13T18:30:42.845Z"
+    },
+    {
+      "id": "var-ipad-m4-256-black",
+      "productId": "prod-ipad-pro-m4",
+      "sku": "IPAD-M4-11-256-BLACK",
+      "storage": "256GB",
+      "colorName": "Đen Không Gian",
+      "salePrice": "27490000",
+      "stockQuantity": 10,
+      "updatedAt": "2026-12-13T18:31:09.672Z"
+    },
+    {
+      "id": "var-redmi13p-128",
+      "productId": "prod-redmi-note13",
+      "sku": "REDMI13P-128",
+      "storage": "128GB",
+      "colorName": "Xanh Rừng Sâu",
+      "salePrice": "6490000",
+      "stockQuantity": 40,
+      "updatedAt": "2026-12-13T18:30:54.365Z"
+    }
+  ],
+  "referenceProducts": [
+    {
+      "id": "afe597fc-725c-48e4-8915-293aec0ba5a1",
+      "modelKey": "anker-nano-a1259",
+      "name": "Pin dự phòng Anker Nano A1259 10000mAh 30W",
+      "specs": {
+        "battery": "10000mAh",
+        "storage": "Không áp dụng",
+        "charging": "USB-C tối đa 30W khi dùng một cổng; tổng đầu ra tối đa 24W"
+      },
+      "sourceUrl": "https://www.anker.com/products/a1259-built-in-cable-power-bank-10000mah",
+      "checkedAt": "2026-12-13T17:00:00.000Z"
+    },
+    {
+      "id": "021f66e1-8f44-47d5-9e9a-07ef85f14ab3",
+      "modelKey": "apple-ipad-air-11-m3",
+      "name": "iPad Air 11 inch M3",
+      "specs": {
+        "ram": "8GB",
+        "chip": "Apple M3",
+        "screen": "Liquid Retina 11 inch, 2360 x 1640, 500 nit",
+        "battery": "Lên đến 10 giờ lướt web bằng Wi-Fi hoặc xem video",
+        "storage": "128GB, 256GB, 512GB hoặc 1TB"
+      },
+      "sourceUrl": "https://support.apple.com/vi-vn/122241",
+      "checkedAt": "2026-12-13T17:00:00.000Z"
+    },
+    {
+      "id": "cb290683-07bf-4ce6-ada9-5ba00da1eed6",
+      "modelKey": "apple-iphone-17",
+      "name": "iPhone 17",
+      "specs": {
+        "chip": "Apple A19",
+        "camera": "Hệ thống camera 48MP Dual Fusion",
+        "screen": "OLED Super Retina XDR 6,3 inch, ProMotion đến 120Hz",
+        "storage": "256GB hoặc 512GB"
+      },
+      "sourceUrl": "https://www.apple.com/vn/iphone-17/specs/",
+      "checkedAt": "2026-12-13T17:00:00.000Z"
+    },
+    {
+      "id": "d8e73733-631f-4075-b49d-07fe5453cc56",
+      "modelKey": "asus-vivobook-15-x1504va",
+      "name": "ASUS Vivobook 15 X1504VA",
+      "specs": {
+        "ram": "8GB DDR4 trên bo mạch; hỗ trợ tối đa 16GB",
+        "chip": "Intel Core i5-1335U",
+        "screen": "15,6 inch FHD 1920 x 1080 IPS, 60Hz",
+        "storage": "SSD 512GB M.2 NVMe PCIe 3.0"
+      },
+      "sourceUrl": "https://www.asus.com/vn/laptops/for-home/vivobook/asus-vivobook-15-x1504/techspec/",
+      "checkedAt": "2026-12-13T17:00:00.000Z"
+    },
+    {
+      "id": "37e5261d-e37d-4339-95a8-f90cda9e8d47",
+      "modelKey": "samsung-galaxy-s25",
+      "name": "Samsung Galaxy S25",
+      "specs": {
+        "ram": "12GB",
+        "chip": "Snapdragon 8 Elite",
+        "camera": "Camera chính 50MP, tele 10MP, góc siêu rộng 12MP",
+        "screen": "Độ phân giải 2340 x 1080",
+        "battery": "4000mAh",
+        "storage": "256GB hoặc 512GB"
+      },
+      "sourceUrl": "https://www.samsung.com/vn/smartphones/galaxy-s25/specs/",
+      "checkedAt": "2026-12-13T17:00:00.000Z"
+    },
+    {
+      "id": "af5a517a-e9fa-4629-aed5-9d1ee26201a7",
+      "modelKey": "samsung-galaxy-watch7-44mm-bluetooth",
+      "name": "Samsung Galaxy Watch7 44mm Bluetooth",
+      "specs": {
+        "ram": "2GB",
+        "screen": "Super AMOLED 1,5 inch, 480 x 480",
+        "battery": "425mAh; tối đa 40 giờ khi tắt Always On Display",
+        "storage": "32GB"
+      },
+      "sourceUrl": "https://www.samsung.com/vn/watches/galaxy-watch/galaxy-watch7-44mm-green-bluetooth-sm-l310nzgaxxv/",
+      "checkedAt": "2026-12-13T17:00:00.000Z"
+    },
+    {
+      "id": "cf63e20c-d030-42b6-8480-1ec6aee30968",
+      "modelKey": "xiaomi-redmi-note-14-pro-5g",
+      "name": "Xiaomi Redmi Note 14 Pro 5G",
+      "specs": {
+        "ram": "8GB",
+        "chip": "MediaTek Dimensity 7300-Ultra",
+        "camera": "Camera chính 200MP",
+        "screen": "AMOLED 6,67 inch, 2712 x 1220, đến 120Hz",
+        "battery": "5110mAh",
+        "storage": "256GB",
+        "charging": "45W"
+      },
+      "sourceUrl": "https://www.mi.com/vn/product/redmi-note-14-pro-5g/specs/",
+      "checkedAt": "2026-12-13T17:00:00.000Z"
+    }
+  ],
+  "policySource": {
+    "path": "src/lib/chat-policies.ts",
+    "sha256": "e18a7b9565164df99fdb3589eb6af106636efc2ed7e15c38a97924597e9ede72"
+  },
+  "brandOriginSource": {
+    "path": "src/lib/product-origin.ts",
+    "sha256": "89c1c4716d1edaeebe420a2c146832d79c5b5bfe3465699e636fabdf1eaa3f47"
+  }
+}

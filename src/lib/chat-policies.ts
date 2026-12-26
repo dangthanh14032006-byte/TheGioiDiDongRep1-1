@@ -29,4 +29,13 @@ export const CHAT_POLICIES = {
   accessoryBundle: {
     confirmedDiscount: null,
   },
+  support: {
+    source: 'Footer',
+    salesHotline: '1800.1060',
+    salesHours: '7:30 - 22:00',
+    complaintHotline: '1800.1062',
+    complaintHours: '8:00 - 21:30',
+    warrantyHotline: '1800.1064',
+    warrantyHours: '8:00 - 21:00',
+  },
 } as const;

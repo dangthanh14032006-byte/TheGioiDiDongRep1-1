@@ -1,0 +1,127 @@
+{
+  "version": "multiturn-v1",
+  "createdAt": "2026-12-26",
+  "purpose": "Kiểm tra hội thoại liên tục: (1) bot có trả lời lệch sang chủ đề/danh mục khác không, (2) khi khách hỏi thiếu trọng tâm bot có hỏi lại đúng thông tin còn thiếu không, (3) bot có giữ ngân sách/nhu cầu/sản phẩm đang nói tới để dẫn khách tới mẫu phù hợp không. Bộ này tách riêng, KHÔNG thay thế exam-30-v3 đã đóng băng.",
+  "checks": {
+    "clarify": "Câu trả lời phải là câu hỏi lại (có dấu ?) về thông tin còn thiếu và KHÔNG liệt kê sản phẩm",
+    "ask": "Câu trả lời phải có câu hỏi gợi mở về thông tin còn thiếu (được phép kèm gợi ý)",
+    "categories": "Mọi sản phẩm tham chiếu phải thuộc danh mục cho phép",
+    "maxPrice/minPrice": "Mọi giá 'từ X₫' hiển thị phải nằm trong ngưỡng",
+    "intents": "Intent trả về phải thuộc danh sách",
+    "any/all/none": "Chuỗi bắt buộc có một / có đủ / không được xuất hiện (không phân biệt hoa thường)",
+    "noProducts": "Không được kèm danh sách/thẻ sản phẩm"
+  },
+  "scenarios": [
+    {
+      "id": "S01",
+      "title": "Khách hỏi rất chung chung rồi bổ sung dần ngân sách và nhu cầu",
+      "turns": [
+        { "q": "Tư vấn giúp mình một cái điện thoại", "expect": { "clarify": true, "any": ["ngân sách", "nhu cầu", "ưu tiên"] } },
+        { "q": "Khoảng 7 triệu", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 8000000, "minPrice": 5500000 } },
+        { "q": "Ưu tiên chụp ảnh đẹp", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 8000000, "any": ["camera", "Camera"] } },
+        { "q": "Mẫu đầu tiên pin bao nhiêu?", "expect": { "intents": ["SPECS"], "any": ["Pin", "pin"], "noProducts": false, "none": ["Laptop", "iPad"] } },
+        { "q": "Còn màu gì?", "expect": { "intents": ["PRICE"], "any": ["màu"], "none": ["Laptop", "iPad"] } },
+        { "q": "Cảm ơn shop", "expect": { "intents": ["GENERAL"], "any": ["cảm ơn"] } }
+      ]
+    },
+    {
+      "id": "S02",
+      "title": "Chỉ nói 'muốn mua máy' – phải hỏi loại thiết bị",
+      "turns": [
+        { "q": "Mình muốn mua máy", "expect": { "clarify": true, "any": ["điện thoại", "laptop", "loại"] } },
+        { "q": "Laptop cho sinh viên", "expect": { "ask": true, "categories": ["laptop"], "any": ["ngân sách"] } },
+        { "q": "Dưới 15 triệu", "expect": { "intents": ["RECOMMEND"], "categories": ["laptop"], "maxPrice": 15000000 } },
+        { "q": "Có mẫu rẻ hơn không?", "expect": { "intents": ["RECOMMEND"], "categories": ["laptop"], "maxPrice": 15000000 } }
+      ]
+    },
+    {
+      "id": "S03",
+      "title": "Đang tư vấn điện thoại thì hỏi phụ kiện – không được lệch về điện thoại",
+      "turns": [
+        { "q": "Điện thoại pin trâu dưới 6 triệu", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 6000000 } },
+        { "q": "À shop có tai nghe chống ồn không?", "expect": { "categories": ["phu-kien"], "none": ["Galaxy A", "Redmi Note"] } },
+        { "q": "Dưới 2 triệu thôi", "expect": { "intents": ["RECOMMEND", "PRICE"], "categories": ["phu-kien"], "maxPrice": 2000000 } }
+      ]
+    },
+    {
+      "id": "S04",
+      "title": "Mua quà cho mẹ – thiếu loại & ngân sách, sau đó giữ nhu cầu người lớn tuổi",
+      "turns": [
+        { "q": "Mình muốn mua quà cho mẹ", "expect": { "clarify": true, "any": ["điện thoại", "ngân sách", "loại"] } },
+        { "q": "Điện thoại tầm 5 triệu", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 5500000, "any": ["màn hình", "dễ", "pin"] } },
+        { "q": "Máy thứ hai màn hình bao nhiêu inch?", "expect": { "intents": ["SPECS"], "any": ["inch", "Màn hình", "màn hình"] } }
+      ]
+    },
+    {
+      "id": "S05",
+      "title": "Chơi game nhưng chưa nói ngân sách",
+      "turns": [
+        { "q": "Điện thoại chơi game", "expect": { "ask": true, "categories": ["dien-thoai"], "any": ["ngân sách"] } },
+        { "q": "10 triệu đổ lại", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 10000000 } },
+        { "q": "So sánh hai mẫu đầu", "expect": { "intents": ["COMPARE"], "categories": ["dien-thoai"] } }
+      ]
+    },
+    {
+      "id": "S06",
+      "title": "Ngắt quãng bằng câu ngoài phạm vi rồi quay lại sản phẩm cũ",
+      "turns": [
+        { "q": "iPhone 15 128GB giá bao nhiêu?", "expect": { "intents": ["PRICE"], "all": ["iPhone 15", "18.990.000"] } },
+        { "q": "Thời tiết hôm nay thế nào?", "expect": { "intents": ["GENERAL"], "noProducts": true, "none": ["độ C"] } },
+        { "q": "Quay lại máy lúc nãy, pin của nó thế nào?", "expect": { "intents": ["SPECS"], "all": ["iPhone 15"], "any": ["Pin", "pin"] } },
+        { "q": "Có trả góp được không?", "expect": { "intents": ["INSTALLMENT"], "any": ["CCCD", "trả góp"] } }
+      ]
+    },
+    {
+      "id": "S07",
+      "title": "Khiếu nại giữa cuộc tư vấn – không được chèn gợi ý sản phẩm",
+      "turns": [
+        { "q": "Samsung Galaxy A55 giá bao nhiêu?", "expect": { "intents": ["PRICE"], "any": ["Galaxy A55"] } },
+        { "q": "Máy mình mua tuần trước bị sập nguồn liên tục", "expect": { "intents": ["COMPLAINT"], "noProducts": true, "any": ["xin lỗi"] } },
+        { "q": "Quay lại, con A55 còn bản 256GB không?", "expect": { "intents": ["INVENTORY", "PRICE"], "all": ["A55"], "any": ["256GB"] } }
+      ]
+    },
+    {
+      "id": "S08",
+      "title": "Khách có số tiền cố định – không được gợi ý vượt (lỗi M11)",
+      "turns": [
+        { "q": "Mình có 8 triệu, muốn điện thoại pin trâu", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 8000000, "any": ["8.000.000"] } },
+        { "q": "Đắt quá, có máy rẻ hơn không?", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 8000000 } }
+      ]
+    },
+    {
+      "id": "S09",
+      "title": "Đồng hồ thông minh – hỏi thiếu rồi bổ sung",
+      "turns": [
+        { "q": "Tư vấn đồng hồ thông minh", "expect": { "ask": true, "categories": ["smartwatch"], "any": ["ngân sách", "nhu cầu", "ưu tiên"] } },
+        { "q": "Đo nhịp tim, dưới 5 triệu", "expect": { "intents": ["RECOMMEND"], "categories": ["smartwatch"], "maxPrice": 5000000 } }
+      ]
+    },
+    {
+      "id": "S10",
+      "title": "Máy tính bảng cho con học online – giữ danh mục tablet",
+      "turns": [
+        { "q": "Máy tính bảng cho con học online", "expect": { "ask": true, "categories": ["tablet"], "any": ["ngân sách"] } },
+        { "q": "Tầm 8 triệu", "expect": { "intents": ["RECOMMEND"], "categories": ["tablet"], "maxPrice": 9000000 } },
+        { "q": "Cho xem thêm mẫu khác", "expect": { "intents": ["RECOMMEND"], "categories": ["tablet"] } }
+      ]
+    },
+    {
+      "id": "S11",
+      "title": "Đổi hãng giữa chừng – giữ ngân sách và loại máy",
+      "turns": [
+        { "q": "Điện thoại Samsung dưới 9 triệu", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 9000000, "any": ["Samsung"] } },
+        { "q": "Đổi sang hãng khác xem sao", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 9000000, "none": ["Samsung Galaxy"] } },
+        { "q": "Mẫu đầu tiên chip gì?", "expect": { "intents": ["SPECS"], "none": ["Samsung Galaxy"] } }
+      ]
+    },
+    {
+      "id": "S12",
+      "title": "Câu cụt / mơ hồ ngay đầu phiên",
+      "turns": [
+        { "q": "Có máy nào ngon không?", "expect": { "clarify": true, "any": ["ngân sách", "nhu cầu", "loại", "điện thoại"] } },
+        { "q": "Rẻ rẻ thôi", "expect": { "ask": true, "any": ["ngân sách", "điện thoại", "loại"] } },
+        { "q": "Điện thoại dưới 4 triệu", "expect": { "intents": ["RECOMMEND"], "categories": ["dien-thoai"], "maxPrice": 4000000 } }
+      ]
+    }
+  ]
+}
