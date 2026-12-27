@@ -10,6 +10,7 @@ const caseFilter = process.argv[6] || 'all';
 const cases = caseFilter === 'all' ? testset.cases : testset.cases.filter((item) => item.level === caseFilter);
 const codeRevision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
 const allRuns = [];
+const delayMs = Math.max(0, Number(process.env.CHAT_TEST_DELAY_MS || 0));
 
 async function ask(item, index, run, history, recentProducts) {
   const start = performance.now();
@@ -48,6 +49,7 @@ for (let run = 0; run < repeat; run++) {
   let history = [];
   let recentProducts = [];
   for (const [index, item] of cases.entries()) {
+    if ((run > 0 || index > 0) && delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
     if (item.level !== 'hard-context') { history = []; recentProducts = []; }
     const result = await ask(item, index, run, history, recentProducts);
     results.push(result);
@@ -84,5 +86,5 @@ const document = { testset: testset.version, testsetPath, caseFilter, frozenAt: 
 await mkdir('reports', { recursive: true });
 await writeFile(output, JSON.stringify(document, null, 2), 'utf8');
 const markdown = `# Kết quả 30 câu Đồ án 1\n\n- Bộ câu hỏi: ${testset.version}, đóng băng ${testset.frozenAt}.\n- Chạy lúc: ${document.testedAt}. Mã: ${codeRevision}. Endpoint: ${endpoint}.\n- Tự động: **${summary.automaticScore}/${summary.maximumScore} điểm**, intent đúng ${summary.intentMatches}/${summary.total}, HTTP 200 ${summary.http200}/${summary.total}.\n- Thời gian phản hồi: trung vị ${summary.medianElapsedMs} ms, p95 ${summary.p95ElapsedMs} ms trên ${repeat} lần chạy.\n- Token Gemini được API báo: đầu vào ${summary.reportedInputTokens}, đầu ra ${summary.reportedOutputTokens}; ${summary.withServerMetrics}/${summary.total} lượt có số đo từ máy chủ. Các nhánh trả sớm chưa có số đo server.\n- Cách chấm: ${document.scoring}\n\n| Mức độ | Điểm tự động |\n|---|---:|\n${summary.byLevel.map((row) => `| ${row.level} | ${row.score}/${row.maximum} |`).join('\n')}\n\n## Câu chưa đạt 2 điểm\n\n| ID | Ý định đúng/đo được | Điểm | Thiếu hoặc sai |\n|---|---|---:|---|\n${primary.filter((row) => row.score < 2).map((row) => `| ${row.id} | ${row.expectedIntent}/${row.intent || '-'} | ${row.score} | ${[...(row.must || []).filter((part) => !part.found).map((part) => `thiếu ${part.value}`), ...(row.forbidden || []).filter((part) => part.found).map((part) => `có ${part.value}`), row.error || ''].filter(Boolean).join('; ').replaceAll('|', '/') || 'sai intent'} |`).join('\n')}\n`;
-await writeFile(output.replace(/\.json$/, '.md'), markdown, 'utf8');
+await writeFile(output.replace(/\.json$/, '.md'), `${markdown.trimEnd()}\n`, 'utf8');
 process.stdout.write(JSON.stringify({ output, summary }) + '\n');

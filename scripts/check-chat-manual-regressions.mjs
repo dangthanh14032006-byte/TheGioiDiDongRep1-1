@@ -40,10 +40,17 @@ assert.doesNotMatch(budget.reply, /Galaxy Z (?:Flip|Fold)|\b1TB\b|\b512GB\b/);
 const battery = await ask('Pin Samsung Galaxy A55 5G 128GB bao nhiêu?');
 assert.equal(battery.intent, 'SPECS');
 assert.match(battery.reply, /5000 mAh/);
-assert.match(battery.reply, /samsung\.com\/vn\/business\/smartphones\/galaxy-a\//);
+assert.match(battery.reply, /Nguồn hãng: https:\/\/news\.samsung\.com\/vn\/samsung-galaxy-a55-5g/);
 
 const unsourced = await ask('Thông số pin sạc dự phòng Anker 10.000mAh PowerCore 20W');
 assert.equal(unsourced.intent, 'SPECS');
-assert.match(unsourced.reply, /Chưa có trang hãng khớp mã sản phẩm/);
+assert.match(unsourced.reply, /Sạc: chưa có dữ liệu xác minh/);
+assert.doesNotMatch(unsourced.reply, /Nguồn hãng: https:\/\//);
 
-console.log('6 tình huống hồi quy: đạt');
+const colorStock = await ask('Samsung Galaxy A05 256GB màu xanh lá còn mấy máy?');
+assert.equal(colorStock.intent, 'INVENTORY');
+assert.match(colorStock.reply, /Samsung Galaxy A05 256GB - Xanh lá/);
+assert.match(colorStock.reply, /tồn kho mô phỏng cho đồ án/);
+assert.doesNotMatch(colorStock.reply, /Chưa có phiên bản màu\/dung lượng khớp/);
+
+console.log('7 tình huống hồi quy: đạt');

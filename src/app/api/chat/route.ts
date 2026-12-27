@@ -96,7 +96,7 @@ function classify(message: string): Intent {
   if (/(bao hanh|imei|doi tra|sua chua)/.test(m)) return 'WARRANTY';
   if (/(thanh toan|\bcod\b)/.test(m)) return 'SERVICE';
   if (!/cua hang/.test(m) && /\b(?:hang|may|san pham)\b.*\b(?:con khong|o dau|tai dau|tai ha noi|o ha noi)\b/.test(m)) return 'INVENTORY';
-  if (/(con hang|con ban|con du|ton kho|so luong may|luong may|bao nhieu may)/.test(m)) return 'INVENTORY';
+  if (/(con hang|con ban|con du|con may may|ton kho|so luong may|luong may|bao nhieu may)/.test(m)) return 'INVENTORY';
   if (/(chi nhanh|gan day|o dau)/.test(m) || /cửa hàng/i.test(message)
     || /\bcua hang\b.*\b(?:o dau|dia chi|gan day|tai dau)\b/.test(m)) return 'BRANCH';
   if (/(danh gia|review|nhan xet|uu nhuoc|co tot khong)/.test(m)) return 'REVIEWS';
@@ -460,8 +460,8 @@ function variantMatches(variant: { storage: string; colorName: string }, message
   const m = normalized.replace(budgetFrom(message)?.phrase || '\u0000', '');
   const storage = m.match(/\b\d+\s*(?:gb|tb)\b/)?.[0].replace(/\s+/g, '');
   if (storage && normalize(variant.storage).replace(/\s+/g, '') !== storage) return false;
-  const color = requestedColor(message);
-  return !color || normalize(variant.colorName).includes(color);
+  const color = requestedColorForSearch(message);
+  return !color || normalize(variant.colorName).includes(normalize(color));
 }
 
 function requestedColor(message: string) {
@@ -475,6 +475,22 @@ function requestedColor(message: string) {
     return color;
   }
   return undefined;
+}
+
+function requestedColorForSearch(message: string) {
+  const color = requestedColor(message);
+  if (!color) return undefined;
+  const normalized = normalize(message);
+  if (color === 'xanh') {
+    if (/\bxanh la\b/.test(normalized)) return 'Xanh lá';
+    if (/\bxanh duong\b/.test(normalized)) return 'Xanh dương';
+    if (/\bxanh lam\b/.test(normalized)) return 'Xanh Lam';
+  }
+  const names: Record<string, string> = {
+    den: 'Đen', trang: 'Trắng', xanh: 'Xanh', do: 'Đỏ', vang: 'Vàng',
+    hong: 'Hồng', tim: 'Tím', bac: 'Bạc', xam: 'Xám', 'sa mac': 'Sa Mạc', 'tu nhien': 'Tự Nhiên',
+  };
+  return names[color];
 }
 
 const productInclude = {
@@ -582,7 +598,7 @@ const consultResultCache = new Map<string, { at: number; ids: string[] }>();
 type IncludedProduct = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
 const nearestCache = new Map<string, { at: number; product: IncludedProduct | null; price?: number }>();
 
-async function rankedNamedProductIds(terms: string[], category: string | undefined, brands: string[], budget: ReturnType<typeof budgetFrom>, comparisons: boolean, offset: number, storage?: string) {
+async function rankedNamedProductIds(terms: string[], category: string | undefined, brands: string[], budget: ReturnType<typeof budgetFrom>, comparisons: boolean, offset: number, storage?: string, color?: string) {
   const phrase = terms.join(' ');
   const termMatches = terms.map((term) => Prisma.sql`p.name ILIKE ${`%${term}%`}`);
   const termPredicate = Prisma.join(termMatches, comparisons ? ' OR ' : ' AND ');
@@ -596,7 +612,7 @@ async function rankedNamedProductIds(terms: string[], category: string | undefin
     ? Prisma.sql`v."salePrice" >= ${budget.amount}`
     : Prisma.sql`v."salePrice" > 0 ${budget ? Prisma.sql`AND v."salePrice" <= ${budget.amount}` : Prisma.empty}
       ${budget?.direction === 'range' ? Prisma.sql`AND v."salePrice" >= ${budget.min}` : Prisma.empty}`;
-  const search = async (fuzzy: boolean) => prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+  const search = async (fuzzy: boolean, filterColor?: string) => prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
     WITH ranked AS (
       SELECT p.id, p.name,
         CASE WHEN p."isActive" AND p.id NOT LIKE 'tgdd-prod-%' AND p.id NOT LIKE 'kiki-100k-%'
@@ -616,6 +632,8 @@ async function rankedNamedProductIds(terms: string[], category: string | undefin
         ${modelPredicate}
         ${storage ? Prisma.sql`AND (${modelName} ~* ${storagePattern} OR EXISTS (
           SELECT 1 FROM "ProductVariant" sv WHERE sv."productId" = p.id AND sv.storage ~* ${storagePattern}))` : Prisma.empty}
+        ${filterColor ? Prisma.sql`AND (p.name ILIKE ${`%${filterColor}%`} OR EXISTS (
+          SELECT 1 FROM "ProductVariant" cv WHERE cv."productId" = p.id AND cv."colorName" ILIKE ${`%${filterColor}%`}))` : Prisma.empty}
         AND EXISTS (SELECT 1 FROM "ProductVariant" v WHERE v."productId" = p.id
           AND (v."isActive" OR NOT p."isActive") AND ${pricePredicate})
         AND ${fuzzy ? Prisma.sql`p.name % ${phrase}` : Prisma.sql`(( ${termPredicate} ) OR to_tsvector('simple', p.name) @@ plainto_tsquery('simple', ${phrase}))`}
@@ -628,8 +646,12 @@ async function rankedNamedProductIds(terms: string[], category: string | undefin
     SELECT id FROM unique_models WHERE model_position = 1
     ORDER BY score DESC, id LIMIT 20 OFFSET ${Math.max(0, offset)}
   `);
-  const exact = await search(false);
-  const rows = exact.length ? exact : await search(true);
+  const exact = await search(false, color);
+  const rows = exact.length ? exact : await search(true, color);
+  if (color && !rows.length) {
+    const unfiltered = await search(false);
+    return (unfiltered.length ? unfiltered : await search(true)).map((row) => row.id);
+  }
   return rows.map((row) => row.id);
 }
 
@@ -811,7 +833,7 @@ async function retrieve(message: string, context: z.infer<typeof inputSchema>['c
       if (curatedNamed.length && offset === 0) {
         products = curatedNamed.slice(0, 20);
       } else {
-        const ids = await rankedNamedProductIds(terms, category, brands, budget, comparisons, offset, requestedStorage);
+        const ids = await rankedNamedProductIds(terms, category, brands, budget, comparisons, offset, requestedStorage, requestedColorForSearch(message));
         const matches = ids.length ? await prisma.product.findMany({ where: { id: { in: ids } }, include: productInclude }) : [];
         const positions = new Map(ids.map((id, index) => [id, index]));
         products = matches.sort((a, b) => (positions.get(a.id) ?? 999) - (positions.get(b.id) ?? 999));
@@ -1302,7 +1324,7 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
       if (isUploadedSample(top)) return `Dạ, ${top.name} có giá và màu trong dữ liệu đồ án trên Supabase, nhưng file nhập chưa có số lượng hoặc IMEI. Mình chưa thể xác nhận máy còn hàng tại ${data.region.label}.`;
       const specs = top.specs && typeof top.specs === 'object' && !Array.isArray(top.specs) ? top.specs as Record<string, unknown> : {};
       const details = [specs.screen, specs.chip || specs.cpu, specs.ram, specs.battery].filter((value): value is string => typeof value === 'string' && value.length > 0);
-      return `${top.name}:\n${top.variants.filter((variant) => variantMatches(variant, message)).slice(0, 4).map((variant) => `- ${variant.storage}, ${variant.colorName}: còn ${variant.stockQuantity} máy`).join('\n') || '- Chưa có phiên bản màu/dung lượng khớp.'}${/thong so|cau hinh/.test(normalize(message)) && details.length ? `\nThông số: ${details.join('; ')}.` : ''}`;
+      return `${top.name} (tồn kho mô phỏng cho đồ án):\n${top.variants.filter((variant) => variantMatches(variant, message)).slice(0, 4).map((variant) => `- ${variant.storage}, ${variant.colorName}: còn ${variant.stockQuantity} máy`).join('\n') || '- Chưa có phiên bản màu/dung lượng khớp.'}${/thong so|cau hinh/.test(normalize(message)) && details.length ? `\nThông số: ${details.join('; ')}.` : ''}`;
     }
     const variants = top.variants.filter((variant) => variantMatches(variant, message));
     if (!variants.length) {

@@ -9,6 +9,7 @@ const endpoint = process.argv[2] || 'http://localhost:3107/api/chat';
 const output = process.argv[3] || 'reports/multiturn-drift-results.json';
 const suitePath = process.argv[4] || 'data/multiturn-scenarios-v1.json';
 const suite = JSON.parse(await readFile(suitePath, 'utf8'));
+const delayMs = Math.max(0, Number(process.env.CHAT_TEST_DELAY_MS || 0));
 const low = (s) => String(s || '').toLocaleLowerCase('vi-VN');
 const CLARIFY_WORDS = /(ngân sách|nhu cầu|ưu tiên|loại|dùng để|dùng chủ yếu|hãng|điện thoại|laptop|tablet|máy tính bảng|đồng hồ|phụ kiện|mẫu nào)/i;
 
@@ -47,6 +48,7 @@ for (const [si, sc] of suite.scenarios.entries()) {
   let recentProducts;
   const turns = [];
   for (const [ti, turn] of sc.turns.entries()) {
+    if (turnTotal > 0 && delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
     const started = performance.now();
     let body = {}, status = 0;
     try {
