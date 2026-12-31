@@ -1139,29 +1139,40 @@ function variantPriceLines(product: CatalogProduct, message: string) {
     + (showAll && variants.length > 12 ? `\n  • Còn ${variants.length - 12} phiên bản khác.` : '');
 }
 
-function recommendationReason(product: CatalogProduct) {
+function recommendationReason(product: CatalogProduct, hasBudget = true) {
   const specs = product.specs && typeof product.specs === 'object' && !Array.isArray(product.specs)
     ? product.specs as Record<string, unknown> : {};
   const validSpec = (key: string) => typeof specs[key] === 'string' && specs[key] && !/mẫu|không áp dụng|chưa có/i.test(String(specs[key])) ? String(specs[key]) : '';
   const bits = [
-    validSpec('battery') ? `pin ${validSpec('battery')}` : '',
-    validSpec('screen') ? `màn ${validSpec('screen').split(',')[0].trim()}` : '',
     validSpec('cpu') ? `chip ${validSpec('cpu')}` : '',
     validSpec('ram') ? `RAM ${validSpec('ram')}` : '',
+    validSpec('screen') ? `màn ${validSpec('screen').split(',')[0].trim()}` : '',
+    validSpec('battery') ? `pin ${validSpec('battery')}` : '',
   ].filter(Boolean);
   if (bits.length) return bits.slice(0, 2).join(', ');
   const highlight = product.highlights.find((h) => h && !/dữ liệu|mẫu|phiên bản/i.test(h));
   if (highlight) return highlight;
   const variant = product.variants[0];
-  if (variant) return `bản ${variant.storage}, màu ${variant.colorName}, vừa tầm giá`;
+  if (variant) {
+    const normalizedName = normalize(product.name);
+    const hasStorage = normalizedName.includes(normalize(variant.storage));
+    const hasColor = normalizedName.includes(normalize(variant.colorName));
+    const extra = [
+      !hasStorage ? `bản ${variant.storage}` : '',
+      !hasColor ? `màu ${variant.colorName}` : '',
+      product.variants.length > 1 ? `${product.variants.length} phiên bản` : '',
+      hasBudget ? 'vừa tầm giá' : 'đang có sẵn',
+    ].filter(Boolean);
+    return extra.slice(0, 2).join(', ');
+  }
   return 'đang có trong dữ liệu Supabase';
 }
 
-function recommendationLine(product: CatalogProduct, needs: Need[]) {
+function recommendationLine(product: CatalogProduct, needs: Need[], hasBudget = true) {
   const reasons = needs.map((need) => needEvidence(product, need)).filter(Boolean).slice(0, 2);
   const name = product.name.replace(/^\[Dữ liệu mẫu\]\s*/, '').replace(/\s+-\s+Phiên bản\s+\d+$/i, '');
   const price = product.variants[0] ? money(product.variants[0].salePrice) : 'chưa có giá';
-  const fallbackReason = needs.length ? 'chưa đủ thông số để xác nhận đúng nhu cầu' : recommendationReason(product);
+  const fallbackReason = needs.length ? 'chưa đủ thông số để xác nhận đúng nhu cầu' : recommendationReason(product, hasBudget);
   return `- ${name}: từ ${price} — ${reasons.length ? reasons.join('; ') : fallbackReason}`;
 }
 
@@ -1364,9 +1375,9 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
       const direction = data.budget.direction === 'min' ? 'từ' : data.budget.direction === 'range' ? `từ ${money(data.budget.min)} đến` : 'không quá';
       if (data.budget.direction === 'range' && (data.nearestBelow || data.nearestAbove)) {
         const pair = [data.nearestBelow, data.nearestAbove].filter((p): p is CatalogProduct => Boolean(p));
-        const lines = pair.map((p) => recommendationLine(p, data.needs)).join('\n');
+        const lines = pair.map((p) => recommendationLine(p, data.needs, true)).join('\n');
         const seniorHint = data.needs.includes('senior') ? '\nLưu ý: mua cho bố mẹ nên ưu tiên màn hình lớn dễ nhìn, pin lâu và giao diện dễ sử dụng.' : '';
-        return `Dạ, hiện chưa có mẫu nằm gọn trong mức ${direction} ${money(data.budget.amount)}. ${pair.length === 1 ? 'Mẫu gần tầm giá nhất' : 'Hai mẫu gần tầm giá nhất'}:\n${lines}${seniorHint}\nAnh/Chị muốn cân nhắc mẫu nào ạ?`;
+        return `Dạ, hiện ở đúng khoảng ${direction} ${money(data.budget.amount)} em chưa có mẫu khớp hoàn toàn. ${pair.length === 1 ? 'Mẫu sát tầm giá nhất hiện có' : 'Hai mẫu sát tầm giá nhất hiện có'} để Anh/Chị cân nhắc:\n${lines}${seniorHint}\nAnh/Chị muốn xem kỹ mẫu này hay muốn em mở rộng mức giá / đổi hãng khác ạ?`;
       }
       const nearestPriceVal = data.nearestPrice ?? (data.nearest?.variants[0] ? Number(data.nearest.variants[0].salePrice) : undefined);
       const seniorHint = data.needs.includes('senior') ? ' Với nhu cầu mua cho bố mẹ, Anh/Chị nên ưu tiên pin lâu, màn hình lớn dễ nhìn và dễ sử dụng.' : '';
@@ -1381,8 +1392,8 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
       return `Hiện chưa có sản phẩm đang bán phù hợp với mức ${direction} ${money(data.budget.amount)}${catLabel ? ` trong nhóm ${catLabel}` : ''}.${nearest ? ` Mẫu gần ngân sách nhất đang lưu là ${data.nearest?.name}, giá từ ${money(nearest.salePrice)}.` : ''} Anh/Chị muốn đổi mức giá hoặc loại sản phẩm không?`;
     }
     return data.terms.length
-      ? 'Mình chưa tìm thấy đúng mẫu đang bán theo tên bạn hỏi. Vui lòng kiểm tra tên hoặc cho biết hãng, dòng máy để mình tìm lại.'
-      : 'Mình có thể tìm sản phẩm, giá, tồn kho, đánh giá, khuyến mãi, trả góp, bảo hành IMEI và đơn hàng. Anh/Chị muốn hỏi nội dung nào?';
+      ? 'Dạ, em chưa tìm thấy đúng mẫu đang bán theo tên Anh/Chị hỏi. Anh/Chị kiểm tra giúp em tên máy hoặc cho em biết hãng, dòng máy và tầm giá để em tìm lại nhé.'
+      : 'Dạ, em có thể hỗ trợ Anh/Chị chọn máy theo ngân sách và nhu cầu, so sánh cấu hình, kiểm tra giá, tồn kho theo chi nhánh, tính trả góp 0% và tra cứu bảo hành IMEI. Anh/Chị đang quan tâm nội dung nào ạ?';
   }
   if (intent === 'COMPARE') {
     const [first, second] = data.products;
@@ -1501,14 +1512,15 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
     const lowPrice = prefersLowPrice(message);
     const picks = recommendationPicks(data, message);
     const next = !data.budget ? 'Anh/Chị dự kiến ngân sách khoảng bao nhiêu để em lọc sát hơn ạ?'
-      : data.needs.length ? 'Anh/Chị muốn xem kỹ mẫu nào ạ?' : 'Anh/Chị ưu tiên pin, camera hay hiệu năng ạ?';
+      : data.needs.length ? `Anh/Chị muốn em so sánh kỹ hơn, kiểm tra tồn kho tại ${data.region.label} hay tính thử trả góp 0% cho mẫu nào ạ?`
+        : 'Anh/Chị ưu tiên pin, camera, hiệu năng hay muốn em so sánh chi tiết các mẫu trên ạ?';
     const tiers = !data.budget && !lowPrice && picks.length === 3 && !data.terms.length && !data.needs.includes('student');
     const intro = `Dạ, ${range ? `với ngân sách ${range}, ` : ''}em gợi ý ${picks.length} mẫu${tiers ? ' ở 3 tầm giá' : ''}:`;
     const countryNote = requestsChineseBrand(message)
       ? '\nLưu ý: lọc theo thương hiệu Trung Quốc (chưa có dữ liệu nơi lắp ráp từng máy).' : '';
     const finalQuestion = requestsChineseBrand(message)
-      ? 'Anh/Chị muốn xem kỹ mẫu nào ạ?' : next;
-    return `${intro}${criteriaTip}\n${picks.map((product) => recommendationLine(product, data.needs)).join('\n')}${seniorBudgetTip}${highBudgetNote}${recommendationEvidenceLimit(data.needs, picks)}${countryNote}\n${finalQuestion}`;
+      ? 'Anh/Chị muốn em kiểm tra kỹ hoặc so sánh mẫu nào ạ?' : next;
+    return `${intro}${criteriaTip}\n${picks.map((product) => recommendationLine(product, data.needs, Boolean(data.budget))).join('\n')}${seniorBudgetTip}${highBudgetNote}${recommendationEvidenceLimit(data.needs, picks)}${countryNote}\n${finalQuestion}`;
   }
   if (intent === 'PRICE') {
     const normalizedQuestion = normalize(message);
@@ -2125,8 +2137,13 @@ export async function POST(req: NextRequest) {
       if (browseProducts.length) {
         const browseData: Retrieved = { products: browseProducts, branches: [], promos: [], stock: new Map(), region: regionFrom(message, context?.region, context?.city), category: cat, budget: undefined, terms: [], needs: [], nearest: undefined, nearestPrice: undefined, nearestBelow: undefined, nearestAbove: undefined };
         const links = productLinksFor('GENERAL', browseData, message);
+        const catLabel = CATEGORY_LABELS_VI[cat] || 'sản phẩm';
+        const brandLabel = requestsChineseBrand(message)
+          ? ' thương hiệu Trung Quốc'
+          : brs.length ? ` hãng ${brs.map((b) => b.charAt(0).toUpperCase() + b.slice(1)).join(', ')}` : '';
+        const needPrompt = NEED_CHOICES[cat] ? ` và dùng chủ yếu để ${NEED_CHOICES[cat]}` : '';
         return respond({
-          reply: `Dạ, em gửi Anh/Chị ${browseProducts.length} mẫu nổi bật:\n${browseProducts.map((p) => recommendationLine(p, [])).join('\n')}\nAnh/Chị dự kiến ngân sách bao nhiêu để em lọc sát hơn ạ?${links ? `\nLiên kết sản phẩm:\n${links}` : ''}`,
+          reply: `Dạ, với ${catLabel}${brandLabel}, em gửi Anh/Chị ${browseProducts.length} mẫu nổi bật đang có tại KikiMobile:\n${browseProducts.map((p) => recommendationLine(p, [], false)).join('\n')}\nAnh/Chị dự kiến ngân sách khoảng bao nhiêu${needPrompt} để em lọc sát nhất ạ?${links ? `\nLiên kết sản phẩm:\n${links}` : ''}`,
           intent, references: referencesFor('GENERAL', browseData, message),
           actions: actionsFor('GENERAL', browseData), ...visualData('GENERAL', browseData, message),
         });
