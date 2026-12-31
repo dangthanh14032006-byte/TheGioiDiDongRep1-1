@@ -18,8 +18,8 @@ const inputSchema = z.object({
   message: z.string().trim().min(1).max(1000),
   history: z.array(z.object({
     role: z.enum(['user', 'model']),
-    content: z.string().trim().min(1).max(500),
-  })).max(8).optional(),
+    content: z.string().trim().min(1).max(1500),
+  })).max(20).optional(),
   context: z.object({
     productSlug: z.string().regex(/^[a-z0-9-]{1,120}$/).optional(),
     region: z.enum(['MIEN_BAC', 'MIEN_TRUNG', 'MIEN_NAM']).optional(),
@@ -125,9 +125,14 @@ function classify(message: string): Intent {
 function asksForMoreProducts(message: string) {
   if (/(?:màu|mau)\s+(?:khác|khac|nữa|nua)/i.test(message)) return false;
   const m = normalize(message).trim();
-  return /^(?:(?:cho|dua|xem|liet ke|goi y|tim)\s+)?(?:them|tiep)(?:\s+(?:cac|vai|mot so|\d+))?\s+(?:mau|may|san pham|lua chon)(?:\s+(?:khac|nua))?\b/.test(m)
-    || /\b(?:con|co)\s+(?:mau|may|san pham|lua chon)\s+(?:nao\s+)?(?:khac|nua)\b/.test(m)
-    || /\b(?:mau|may|san pham|lua chon)\s+(?:khac|nua)\b/.test(m);
+  if (/\b(?:doi|chuyen)\s+sang\s+hang\s+khac\b|\bhang\s+khac\b/.test(m)) return false;
+  if (/\b(?:iphone|galaxy|redmi|reno|macbook|ipad)\s+(?:[a-z]+\s+)?\d+/.test(m)) return false;
+  const item = '(?:mau|may|san pham|lua chon|chiec|con|cai)';
+  const cat = '(?:dien thoai|laptop|tablet|may tinh bang|dong ho|smartwatch|tai nghe|phu kien)';
+  return new RegExp(`^(?:(?:cho|dua|xem|liet ke|goi y|tim)\\s+)?(?:them|tiep)(?:\\s+(?:cac|vai|mot so|\\d+))?\\s+(?:${item}|${cat})(?:\\s+${cat})?(?:\\s+(?:khac|nua))?\\b`).test(m)
+    || new RegExp(`\\b(?:con|co)\\s+(?:${item}|${cat})(?:\\s+${cat})?(?:\\s+nao)?\\s+(?:khac|nua)\\b`).test(m)
+    || new RegExp(`\\b(?:${item}|${cat})(?:\\s+${cat})?\\s+(?:nao\\s+)?(?:khac|nua)\\b`).test(m)
+    || /^(?:tim|xem|goi y|cho|dua)\s+(?:them|tiep|lai)?\s*(?:cai|con|mau|may)?\s*(?:khac|nua)\b/.test(m);
 }
 
 type ExternalOfferRow = {
@@ -250,7 +255,8 @@ function requestedBrandFilter(message: string) {
 
 function requestedProductCount(message: string) {
   const count = Number(normalize(message).match(/\b(10|[1-9])\s*(?:mau|san pham|may|dien thoai|laptop|tablet)\b/)?.[1]);
-  return Math.min(count || CHAT_SALES_PLAYBOOK.maxRecommendations, CHAT_SALES_PLAYBOOK.maxRecommendations);
+  if (!count) return CHAT_SALES_PLAYBOOK.maxRecommendations;
+  return Math.min(count, 5);
 }
 
 function budgetFrom(message: string) {
@@ -1360,7 +1366,7 @@ function groundedReply(intent: Intent, data: Retrieved, message: string, originS
         const pair = [data.nearestBelow, data.nearestAbove].filter((p): p is CatalogProduct => Boolean(p));
         const lines = pair.map((p) => recommendationLine(p, data.needs)).join('\n');
         const seniorHint = data.needs.includes('senior') ? '\nLưu ý: mua cho bố mẹ nên ưu tiên màn hình lớn dễ nhìn, pin lâu và giao diện dễ sử dụng.' : '';
-        return `Dạ, hiện chưa có mẫu nằm gọn trong mức ${direction} ${money(data.budget.amount)}. Hai mẫu gần tầm giá nhất:\n${lines}${seniorHint}\nAnh/Chị muốn cân nhắc mẫu nào ạ?`;
+        return `Dạ, hiện chưa có mẫu nằm gọn trong mức ${direction} ${money(data.budget.amount)}. ${pair.length === 1 ? 'Mẫu gần tầm giá nhất' : 'Hai mẫu gần tầm giá nhất'}:\n${lines}${seniorHint}\nAnh/Chị muốn cân nhắc mẫu nào ạ?`;
       }
       const nearestPriceVal = data.nearestPrice ?? (data.nearest?.variants[0] ? Number(data.nearest.variants[0].salePrice) : undefined);
       const seniorHint = data.needs.includes('senior') ? ' Với nhu cầu mua cho bố mẹ, Anh/Chị nên ưu tiên pin lâu, màn hình lớn dễ nhìn và dễ sử dụng.' : '';
@@ -1588,6 +1594,79 @@ const NEED_CHOICES: Record<string, string> = {
   'phu-kien': 'tai nghe, sạc dự phòng, loa hay cáp – củ sạc',
 };
 
+function explicitProductCount(message: string) {
+  const count = Number(normalize(message).match(/\b(10|[1-9])\s*(?:mau|san pham|may|dien thoai|laptop|tablet)\b/)?.[1]);
+  return count ? Math.min(count, 5) : undefined;
+}
+
+function refusesChineseBrand(message: string) {
+  return /\b(?:khong|tranh)\s+(?:(?:muon|thich|chon|mua|lay|can|phai|la|co|dung)\s+)?(?:(?:hang|may|san pham|thuong hieu)\s+)?(?:cua\s+)?trung\s+quoc\b/.test(normalize(message));
+}
+
+function extractConversationState(
+  message: string,
+  history: z.infer<typeof inputSchema>['history'],
+) {
+  const currentCat = categoryFrom(message);
+  const currentBrands = brandsFrom(message);
+  const currentBudget = budgetFrom(message);
+  const currentNeeds = needsFrom(message);
+  const currentCount = explicitProductCount(message);
+  let category = currentCat;
+  let brands = currentBrands;
+  let chineseBrand: boolean | undefined = requestsChineseBrand(message)
+    ? true
+    : refusesChineseBrand(message) || currentBrands.some((b) => !CHINESE_BRANDS.includes(b))
+      ? false
+      : undefined;
+  let budget = currentBudget;
+  let budgetText = currentBudget ? message : '';
+  const needs = new Set<Need>(currentNeeds);
+  let productCount = currentCount;
+  let previousProductQuestion: string | undefined;
+
+  const userHistory = (history || []).filter((entry) => entry.role === 'user').slice().reverse();
+  for (const entry of userHistory) {
+    const turn = entry.content;
+    const turnCat = categoryFrom(turn);
+    const turnBrands = brandsFrom(turn);
+    if (turnCat) {
+      if (category && turnCat !== category) break;
+      if (!category) category = turnCat;
+    }
+    if (!previousProductQuestion && (turnBrands.length || turnCat)) {
+      previousProductQuestion = turn;
+    }
+    if (!brands.length && turnBrands.length && !/\b(?:doi|chuyen)\s+sang\s+hang\s+khac\b|\bhang\s+khac\b/.test(normalize(turn))) {
+      brands = turnBrands;
+    }
+    if (chineseBrand === undefined) {
+      if (requestsChineseBrand(turn)) chineseBrand = true;
+      else if (refusesChineseBrand(turn) || turnBrands.some((b) => !CHINESE_BRANDS.includes(b))) chineseBrand = false;
+    }
+    if (!budget) {
+      const b = budgetFrom(turn);
+      if (b) {
+        budget = b;
+        budgetText = turn;
+      }
+    }
+    for (const n of needsFrom(turn)) needs.add(n);
+    if (!productCount) productCount = explicitProductCount(turn);
+  }
+
+  return {
+    category,
+    brands,
+    chineseBrand: chineseBrand === true,
+    budget,
+    budgetText,
+    needs: Array.from(needs),
+    productCount,
+    previousProductQuestion,
+  };
+}
+
 /**
  * Slot-filling gate used by a professional sales consultant: when the customer has not given enough
  * focus (device type, budget or purpose), ask exactly for the missing slot instead of listing random products.
@@ -1597,11 +1676,12 @@ function consultationGate(input: {
   message: string; intent: Intent; history: z.infer<typeof inputSchema>['history'];
   context: z.infer<typeof inputSchema>['context']; referenced: boolean; skip: boolean;
   previousProductQuestion?: string; rememberedBudget?: string; rememberedNeed?: string;
+  chineseBrand?: boolean;
 }) {
   const { message, intent, referenced, skip } = input;
   if (skip || referenced || !['GENERAL', 'RECOMMEND'].includes(intent)) return null;
   const m = normalize(message);
-  if (brandsFrom(message).length || /\b[a-z]+\s?[a-z]?\d{1,4}\b/.test(m.replace(/\b\d+\s*(?:trieu|tr|cu|nghin|ngan|k)\b/g, ''))) return null;
+  if (brandsFrom(message).length || /\b[a-z]+\s?[a-z]?\d{1,4}\b/.test(m.replace(/\b\d+\s*(?:trieu|tr|cu|nghin|ngan|k|mau|san pham|may|chiec|con|cai)\b/g, ''))) return null;
   const currentCategory = categoryFrom(message);
   const rememberedCategory = input.previousProductQuestion ? categoryFrom(input.previousProductQuestion) : undefined;
   const category = currentCategory || rememberedCategory;
@@ -1614,13 +1694,14 @@ function consultationGate(input: {
   const gift = needs.includes('gift');
   const recipient = m.match(/\b(?:cho|tang)\s+(me|bo|ba|ong|vo|chong|con|be|ban|nguoi yeu|bo me|ong ba)\b/)?.[1];
   const recipientLabel: Record<string, string> = { me: 'mẹ', bo: 'bố', ba: 'bà', ong: 'ông', vo: 'vợ', chong: 'chồng', con: 'con', be: 'bé', ban: 'bạn', 'nguoi yeu': 'người yêu', 'bo me': 'bố mẹ', 'ong ba': 'ông bà' };
+  const brandScopeNote = input.chineseBrand ? ' thuộc thương hiệu Trung Quốc' : '';
   // 1) Device type unknown (vague request, gift without device, or "cheap" without device) → ask type + budget.
   if (!category && (shopping || lowPrice) && (!needs.length || gift)) {
     const lead = gift
-      ? `Dạ, em rất sẵn lòng giúp Anh/Chị chọn quà${recipient ? ` cho ${recipientLabel[recipient] || recipient}` : ''} ạ.`
-      : lowPrice ? 'Dạ, em hiểu Anh/Chị muốn mức giá tiết kiệm ạ.' : 'Dạ, em giúp Anh/Chị chọn ngay ạ.';
+      ? `Dạ, em rất sẵn lòng giúp Anh/Chị chọn quà${recipient ? ` cho ${recipientLabel[recipient] || recipient}` : ''}${brandScopeNote} ạ.`
+      : lowPrice ? `Dạ, em hiểu Anh/Chị muốn mức giá tiết kiệm${brandScopeNote} ạ.` : `Dạ, em giúp Anh/Chị chọn${brandScopeNote} ngay ạ.`;
     return {
-      reply: `${lead} Để em lọc đúng sản phẩm, cho em hỏi nhanh:\n1. Anh/Chị đang tìm loại nào: điện thoại, laptop, máy tính bảng, đồng hồ thông minh hay phụ kiện?\n2. Ngân sách dự kiến khoảng bao nhiêu (ví dụ dưới 5 triệu, 5–10 triệu hay trên 10 triệu)?\nAnh/Chị chỉ cần trả lời ngắn, ví dụ “điện thoại dưới 7 triệu”, em sẽ gợi ý ngay ạ.`,
+      reply: `${lead} Để em lọc đúng sản phẩm${brandScopeNote}, cho em hỏi nhanh:\n1. Anh/Chị đang tìm loại nào: điện thoại, laptop, máy tính bảng, đồng hồ thông minh hay phụ kiện?\n2. Ngân sách dự kiến khoảng bao nhiêu (ví dụ dưới 5 triệu, 5–10 triệu hay trên 10 triệu)?\nAnh/Chị chỉ cần trả lời ngắn, ví dụ “điện thoại dưới 7 triệu”, em sẽ gợi ý ngay ạ.`,
       intent: 'RECOMMEND' as Intent, actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }], clarification: { missing: ['category', 'budget'] },
     };
   }
@@ -1628,7 +1709,7 @@ function consultationGate(input: {
   if (currentCategory && !needs.length && shopping && !lowPrice) {
     const label = CATEGORY_LABELS_VI[currentCategory] || currentCategory;
     return {
-      reply: `Dạ, để em chọn đúng ${label} hợp với Anh/Chị, cho em hỏi nhanh 2 ý ạ:\n1. Ngân sách dự kiến: ${BUDGET_BRACKETS[currentCategory]}?\n2. Anh/Chị dùng chủ yếu để ${NEED_CHOICES[currentCategory]}?\nAnh/Chị trả lời một hoặc cả hai ý, em sẽ lọc mẫu phù hợp ngay ạ.`,
+      reply: `Dạ, để em chọn đúng ${label}${brandScopeNote} hợp với Anh/Chị, cho em hỏi nhanh 2 ý ạ:\n1. Ngân sách dự kiến: ${BUDGET_BRACKETS[currentCategory]}?\n2. Anh/Chị dùng chủ yếu để ${NEED_CHOICES[currentCategory]}?\nAnh/Chị trả lời một hoặc cả hai ý, em sẽ lọc mẫu phù hợp ngay ạ.`,
       intent: 'RECOMMEND' as Intent, actions: [{ label: `Xem ${label}`, href: `/dien-thoai?category=${currentCategory}` }], clarification: { missing: ['budget', 'need'], category: currentCategory },
     };
   }
@@ -1791,7 +1872,8 @@ export async function POST(req: NextRequest) {
   const priorComplaint = (history || []).slice().reverse().find((entry) => entry.role === 'user' && classify(entry.content) === 'COMPLAINT');
   const awaitingContact = (history || []).at(-1)?.role === 'model' && /Tôi tên \[họ tên\]/.test((history || []).at(-1)?.content || '');
   const referenced = referencedProduct(message, history, context?.recentProducts);
-  const recentUserTurns = (history || []).filter((entry) => entry.role === 'user').slice(-3).reverse();
+  const convState = extractConversationState(message, history);
+  const recentUserTurns = (history || []).filter((entry) => entry.role === 'user').slice().reverse();
   const previousProductQuestion = recentUserTurns.find((entry) => brandsFrom(entry.content).length || categoryFrom(entry.content));
   const rememberedBudget = recentUserTurns.find((entry) => budgetFrom(entry.content));
   const rememberedNeed = recentUserTurns.find((entry) => needsFrom(entry.content).length);
@@ -1822,9 +1904,9 @@ export async function POST(req: NextRequest) {
       : /\b(mau|phien ban|dung luong|gb|tb|gia)\b/.test(m) ? 'PRICE'
         : /\b(con hang|con may|ton kho)\b/.test(m) || /\bcon\b.*\bkhong\b/.test(m) ? 'INVENTORY' : null
     : !referenced && !brandsFrom(message).length && !categoryFrom(message)
-      && ((classified === 'GENERAL' && needsFrom(message).length && (previousProductQuestion || rememberedBudget))
-        || (classified === 'GENERAL' && requestsChineseBrand(message) && Boolean(rememberedBudget))
-        || (classified === 'PRICE' && budgetRefinement && (previousProductQuestion || rememberedNeed))) ? 'RECOMMEND' : null;
+      && ((classified === 'GENERAL' && needsFrom(message).length && (previousProductQuestion || rememberedBudget || convState.chineseBrand))
+        || (classified === 'GENERAL' && requestsChineseBrand(message) && Boolean(rememberedBudget || convState.category))
+        || (classified === 'PRICE' && budgetRefinement && (previousProductQuestion || rememberedNeed || convState.chineseBrand))) ? 'RECOMMEND' : null;
   const moreProducts = asksForMoreProducts(message);
   const aiClassified = classified === 'GENERAL' && !contextualIntent && !priceConcern && !moreProducts && !browsingProduct && !switchesModel ? await geminiIntent(message, geminiMetrics) : null;
   const budgetHistory = (history || []).map((entry, index) => ({ ...entry, index })).reverse().find((entry) => entry.role === 'user' && budgetFrom(entry.content));
@@ -1832,9 +1914,14 @@ export async function POST(req: NextRequest) {
   const followUp = ['PRICE', 'INVENTORY', 'REVIEWS', 'INSTALLMENT', 'COMPARE', 'RECOMMEND', 'SPECS'].includes(intent)
     && !brandsFrom(message).length && !categoryFrom(message) && previousProductQuestion;
   const consultationContext = intent === 'RECOMMEND' && !referenced
-    ? [previousProductQuestion && !categoryFrom(message) && !brandsFrom(message).length ? previousProductQuestion.content : '',
-      rememberedBudget && !budgetFrom(message) ? rememberedBudget.content : '',
-      rememberedNeed && !needsFrom(message).length ? rememberedNeed.content : ''].filter(Boolean)
+    ? [
+      convState.category && !categoryFrom(message) ? (CATEGORY_LABELS_VI[convState.category] || convState.category) : '',
+      convState.brands.length && !brandsFrom(message).length ? convState.brands.join(' ') : '',
+      convState.chineseBrand && !requestsChineseBrand(message) ? 'thương hiệu Trung Quốc' : '',
+      convState.budgetText && !budgetFrom(message) ? convState.budgetText : '',
+      convState.needs.length ? convState.needs.map((need) => NEED_WORDS_VI[need]).filter(Boolean).join(' ') : '',
+      convState.productCount && !explicitProductCount(message) ? `${convState.productCount} mẫu` : '',
+    ].filter(Boolean)
     : [];
   const cheaperContext = cheaperFollowUp && cheaperLimit ? `dưới ${cheaperLimit} đồng` : '';
   const cheaperCategory = cheaperFollowUp
@@ -1884,28 +1971,23 @@ export async function POST(req: NextRequest) {
     if (moreProducts) {
       const pageCategory = context?.currentPath?.match(/[?&]category=(dien-thoai|laptop|tablet|phu-kien|smartwatch)(?:&|$)/)?.[1]
         || (context?.currentPath?.startsWith('/dien-thoai') ? 'dien-thoai' : undefined);
-      const category = categoryFrom(message) || pageCategory || categoryFrom(previousProductQuestion?.content || '')
-        || context?.recentProducts?.[0]?.category;
+      const category = categoryFrom(message) || convState.category || context?.recentProducts?.[0]?.category || pageCategory;
       if (!category) return respond({ reply: 'Dạ, Anh/Chị muốn xem thêm điện thoại, laptop, tablet, đồng hồ hay phụ kiện ạ?',
         intent: 'RECOMMEND', actions: [{ label: 'Xem danh mục', href: '/dien-thoai' }] });
       const categoryNames: Record<string, string> = { 'dien-thoai': 'điện thoại', laptop: 'laptop', tablet: 'tablet',
         'phu-kien': 'phụ kiện', smartwatch: 'smartwatch' };
-      const previousBrands = previousProductQuestion ? brandsFrom(previousProductQuestion.content) : [];
-      const chosenBrand = brandsFrom(message)[0] || (previousBrands.length === 1 ? previousBrands[0] : '');
+      const chosenBrand = brandsFrom(message)[0] || (convState.brands.length === 1 ? convState.brands[0] : '');
       const recentBudgetReply = (history || []).slice().reverse().find((entry) => entry.role === 'model'
         && /ngân sách không quá\s+\d|ngân sách\s+\d/i.test(entry.content));
-      const budget = (budgetHistory ? budgetFrom(budgetHistory.content) : undefined)
+      const budget = convState.budget
+        || (budgetHistory ? budgetFrom(budgetHistory.content) : undefined)
         || (recentBudgetReply ? budgetFrom(recentBudgetReply.content) : undefined);
       const budgetPhrase = budget?.direction === 'range' ? `từ ${budget.min / 1_000_000} đến ${budget.amount / 1_000_000} triệu`
         : budget ? `${budget.direction === 'min' ? 'trên' : 'dưới'} ${budget.amount} đồng` : '';
-      const needWords: Partial<Record<Need, string>> = { camera: 'chụp ảnh', video: 'quay video', gaming: 'chơi game',
-        battery: 'pin trâu', senior: 'người lớn tuổi', office: 'văn phòng', waterproof: 'chống nước',
-        compact: 'gọn nhẹ', charging: 'sạc nhanh', dualSim: '2 SIM', longevity: 'dùng lâu',
-        heartRate: 'nhịp tim', noiseCancel: 'chống ồn', speaker: 'loa bluetooth', gift: 'mua tặng' };
-      const needPhrase = rememberedNeed ? needsFrom(rememberedNeed.content).map((need) => needWords[need]).filter(Boolean).join(' ') : '';
-      const previousChineseBrand = (history || []).slice().reverse().find((entry) => entry.role === 'user' && requestsChineseBrand(entry.content));
-      const countryPhrase = !chosenBrand && (requestsChineseBrand(message) || Boolean(previousChineseBrand)) ? 'thương hiệu Trung Quốc' : '';
-      const catalogQuery = [categoryNames[category], chosenBrand, budgetPhrase, needPhrase, countryPhrase].filter(Boolean).join(' ');
+      const needPhrase = convState.needs.map((need) => NEED_WORDS_VI[need]).filter(Boolean).join(' ');
+      const countryPhrase = !chosenBrand && convState.chineseBrand ? 'thương hiệu Trung Quốc' : '';
+      const countPhrase = convState.productCount ? `${convState.productCount} mẫu` : '';
+      const catalogQuery = [categoryNames[category], chosenBrand, budgetPhrase, needPhrase, countryPhrase, countPhrase].filter(Boolean).join(' ');
       const seenSlugs = new Set([...(context?.recentProducts || []).map((product) => product.slug),
         ...(history || []).filter((entry) => entry.role === 'model')
           .flatMap((entry) => Array.from(entry.content.matchAll(/\/dien-thoai\/([a-z0-9-]+)/g), (match) => match[1]))]);
@@ -2015,7 +2097,10 @@ export async function POST(req: NextRequest) {
     }
     const consultGate = consultationGate({ message, intent, history, context, referenced: Boolean(referenced),
       skip: moreProducts || cheaperFollowUp || switchesBrand || switchesModel || browsingProduct,
-      previousProductQuestion: previousProductQuestion?.content, rememberedBudget: rememberedBudget?.content, rememberedNeed: rememberedNeed?.content });
+      previousProductQuestion: convState.previousProductQuestion || previousProductQuestion?.content,
+      rememberedBudget: convState.budgetText || rememberedBudget?.content,
+      rememberedNeed: rememberedNeed?.content,
+      chineseBrand: convState.chineseBrand });
     if (consultGate) return respond(consultGate);
     const broadBrowse = (browsingProduct || (['GENERAL', 'RECOMMEND'].includes(intent) && !budgetFrom(queryMessage) && !needsFrom(queryMessage).length
       && !moreProducts && !cheaperFollowUp && !switchesBrand && !switchesModel && !referenced

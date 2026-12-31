@@ -69,7 +69,7 @@ export function ChatbotTestConsole({ websiteHref = '/', catalogHref }: { website
       let received = false;
       await streamChat({
           message,
-          history: previous.slice(-8).map((item) => ({ role: item.role, content: item.content.slice(0, 500) })),
+          history: previous.slice(-20).map((item) => ({ role: item.role, content: item.content.slice(0, 1500) })),
           context: { region, city, currentPath: '/chatbot-test', recentProducts, ...(productSlug.trim() ? { productSlug: productSlug.trim() } : {}) },
       }, controller.signal, (partial, data) => {
         const entry: ChatEntry = { role: 'model', content: partial, intent: String(data.intent || 'GENERAL'),

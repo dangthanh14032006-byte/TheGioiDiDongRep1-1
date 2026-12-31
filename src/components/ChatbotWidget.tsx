@@ -128,9 +128,9 @@ export default function ChatbotWidget() {
 
     try {
       // Chuẩn bị lịch sử gửi lên API
-      const historyPayload = messages.filter((m) => m.id !== 'msg-welcome').slice(-8).map((m) => ({
+      const historyPayload = messages.filter((m) => m.id !== 'msg-welcome').slice(-20).map((m) => ({
         role: m.sender === 'user' ? 'user' : 'model',
-        content: m.text.slice(0, 500),
+        content: m.text.slice(0, 1500),
       }));
       const recentProducts = [...messages].reverse().find((item) => item.sender === 'bot' && item.references?.length)?.references;
 
