@@ -207,11 +207,11 @@ async function externalPriceResponse(message: string, context: z.infer<typeof in
 
 function categoryFrom(message: string) {
   const m = normalize(message);
-  if (/phu kien|tai nghe|chong on|loa bluetooth|\bloa\b|airpods|sac du phong|pin du phong|cap sac|cu sac|chuot|ban phim/.test(m)) return 'phu-kien';
-  if (/smartwatch|\bdong ho\b|galaxy watch|apple watch|watch fe/.test(m)) return 'smartwatch';
-  if (/laptop|macbook|may tinh xach tay/.test(m)) return 'laptop';
-  if (/tablet|ipad|may tinh bang/.test(m)) return 'tablet';
-  if (/dien thoai|iphone|galaxy|redmi|reno|doi may|2\s*sim|quay video|quay tiktok/.test(m)) return 'dien-thoai';
+  if (/phu kien|tai nghe|chong on|loa bluetooth|\bloa\b|air\s*pods|sac du phong|pin du phong|cap sac|cu sac|chuot|ban phim/.test(m)) return 'phu-kien';
+  if (/smart\s*watch|\bdong ho\b|galaxy watch|apple watch|watch fe/.test(m)) return 'smartwatch';
+  if (/lap\s*top|mac\s*book|may tinh xach tay/.test(m)) return 'laptop';
+  if (/tablet|i\s*pad|may tinh bang/.test(m)) return 'tablet';
+  if (/dien thoai|i\s*phone|galaxy|redmi|reno|doi may|2\s*sim|quay video|quay tiktok/.test(m)) return 'dien-thoai';
   return undefined;
 }
 
@@ -228,7 +228,7 @@ function accessoryKindWhere(message: string): Prisma.ProductWhereInput {
 function brandsFrom(message: string) {
   const m = normalize(message);
   const brands: Record<string, RegExp> = {
-    apple: /apple|iphone|ipad|macbook|airpods/, samsung: /samsung|galaxy/,
+    apple: /apple|i\s*phone|i\s*pad|mac\s*book|air\s*pods/, samsung: /samsung|galaxy/,
     xiaomi: /xiaomi|redmi/, oppo: /oppo|reno/, vivo: /\bvivo\b/,
     realme: /realme/, asus: /asus/, dell: /\bdell\b/, hp: /\bhp\b/,
     lenovo: /lenovo/, acer: /acer/, huawei: /huawei/, honor: /honor/, oneplus: /oneplus|one plus/, anker: /anker/,
@@ -2106,7 +2106,7 @@ export async function POST(req: NextRequest) {
       && !moreProducts && !cheaperFollowUp && !switchesBrand && !switchesModel && !referenced
       && Boolean(categoryFrom(message) || requestedBrandFilter(message).length))) && !/\d/.test(m);
     if (broadBrowse) {
-      const cat = categoryFrom(message) || 'dien-thoai';
+      const cat = categoryFrom(message) || convState.category || 'dien-thoai';
       const brs = requestedBrandFilter(message);
       const curatedBrowse = (await getCuratedProducts()).filter((p) => p.category.slug === cat && (!brs.length || brs.includes(p.brand.slug))).slice(0, 3);
       const browseProducts = curatedBrowse.length >= 2 ? curatedBrowse : (await prisma.product.findMany({
